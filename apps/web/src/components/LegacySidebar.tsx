@@ -1311,14 +1311,14 @@ const SidebarProjectThreadList = memo(function SidebarProjectThreadList(
           <SidebarThreadRow {...rowProps} />
         )}
         {/* Subagents fold behind the parent's expander, running ones first; forks are full
-            sessions and always shown. */}
+            sessions, always shown, and sit beside their source after its subagents. */}
         {subagentsExpanded
           ? runningChildren.map((child) => renderThreadRow(child, depth + 1))
           : null}
-        {forkChildren.map((child) => renderThreadRow(child, depth + 1))}
         {subagentsExpanded
           ? finishedChildren.map((child) => renderThreadRow(child, depth + 1))
           : null}
+        {forkChildren.map((child) => renderThreadRow(child, depth))}
       </Fragment>
     );
   };

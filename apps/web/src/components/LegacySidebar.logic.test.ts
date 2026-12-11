@@ -154,7 +154,7 @@ describe("groupThreadChildren", () => {
       lineage: { relationshipToParent: relationship, parentThreadId: "p" },
     }) as never as Parameters<typeof groupThreadChildren>[0][number];
 
-  it("orders running subagents, forks oldest first, then finished; forks never count as subagents", () => {
+  it("orders running subagents, finished, then forks oldest first; forks never count as subagents", () => {
     const { running, forks, finished } = groupThreadChildren(
       [
         child("done", "subagent", "2026-01-01"),
@@ -201,8 +201,8 @@ describe("visible rows and reveal", () => {
         (thread) => thread.id,
       );
     expect(rows([])).toEqual(["a", "f"]);
-    expect(rows(["e:a"])).toEqual(["a", "busy", "f", "done"]);
-    expect(rows(["e:a", "e:done"])).toEqual(["a", "busy", "f", "done", "deep"]);
+    expect(rows(["e:a"])).toEqual(["a", "busy", "done", "f"]);
+    expect(rows(["e:a", "e:done"])).toEqual(["a", "busy", "done", "deep", "f"]);
   });
 
   it("opens only the folds above the thread, and nothing for rows that are already visible", () => {

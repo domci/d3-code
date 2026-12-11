@@ -97,7 +97,7 @@ export function buildSubagentTree<T extends SubagentTreeThread>(
 
 /**
  * Splits one parent's children into the render groups, in display order: running subagents,
- * forks (oldest first; always visible, never counted as subagents), finished subagents.
+ * finished subagents, then forks (oldest first; always visible, never counted as subagents).
  */
 export function groupThreadChildren<T extends SubagentTreeThread & { readonly createdAt: string }>(
   children: readonly T[],
@@ -106,16 +106,16 @@ export function groupThreadChildren<T extends SubagentTreeThread & { readonly cr
   const isFork = (child: T) => child.lineage.relationshipToParent === "fork";
   return {
     running: children.filter((child) => !isFork(child) && isRunning(child)),
+    finished: children.filter((child) => !isFork(child) && !isRunning(child)),
     forks: children
       .filter(isFork)
       .toSorted((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt)),
-    finished: children.filter((child) => !isFork(child) && !isRunning(child)),
   };
 }
 
 /**
- * The threads that have a row under `roots`, top to bottom as rendered: each thread, then its
- * forks, and around them its running and finished subagents when `isSubagentsOpen(parentKey)`.
+ * The threads that have a row under `roots`, top to bottom as rendered: each thread, its running
+ * and finished subagents when `isSubagentsOpen(parentKey)`, then its forks.
  */
 export function listThreadRows<T extends SubagentTreeThread & { readonly createdAt: string }>(
   roots: readonly T[],
@@ -133,8 +133,8 @@ export function listThreadRows<T extends SubagentTreeThread & { readonly created
     );
     const open = isSubagentsOpen(key);
     if (open) for (const child of running) visit(child);
-    for (const child of forks) visit(child);
     if (open) for (const child of finished) visit(child);
+    for (const child of forks) visit(child);
   };
   for (const root of roots) visit(root);
   return rows;
