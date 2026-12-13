@@ -26,6 +26,24 @@ export type ContextWindowSnapshot = NullableContextWindowUsage & {
 };
 
 /** Newest report by timestamp; snapshots order turns by provider thread. */
+/** Provider turns outside rewound runs, whose usage describes context the conversation dropped. */
+export function keptProviderTurns(
+  projection: Pick<ThreadStructure, "providerTurns" | "runs" | "attempts">,
+): ThreadStructure["providerTurns"] {
+  const rolledBackRuns = new Set(
+    projection.runs.filter((run) => run.status === "rolled_back").map((run) => run.id),
+  );
+  if (rolledBackRuns.size === 0) return projection.providerTurns;
+  const discardedAttempts = new Set(
+    projection.attempts
+      .filter((attempt) => rolledBackRuns.has(attempt.runId))
+      .map((attempt) => attempt.id),
+  );
+  return projection.providerTurns.filter(
+    (turn) => turn.runAttemptId === null || !discardedAttempts.has(turn.runAttemptId),
+  );
+}
+
 export function latestProviderTurnTokenUsage(
   turns: ReadonlyArray<Pick<OrchestrationV2ProviderTurn, "tokenUsage">>,
   projection?: Pick<ThreadStructure, "thread" | "contextTransfers"> | null,
@@ -61,7 +79,7 @@ export function deriveLatestContextWindowSnapshot(
   }>,
   projection: Pick<
     ThreadStructure,
-    "thread" | "providerThreads" | "providerTurns" | "attempts" | "contextTransfers"
+    "thread" | "providerThreads" | "providerTurns" | "attempts" | "runs" | "contextTransfers"
   > | null,
 ): ContextWindowSnapshot | null {
   if (projection === null) return null;
@@ -83,7 +101,7 @@ export function deriveLatestContextWindowSnapshot(
     );
   };
   const liveUsage =
-    projection.providerTurns.reduce<ThreadStructure["providerTurns"][number] | null>(
+    keptProviderTurns(projection).reduce<ThreadStructure["providerTurns"][number] | null>(
       (latest, candidate) =>
         candidate.providerThreadId === providerThread?.id &&
         belongsToNativeThread(candidate) &&

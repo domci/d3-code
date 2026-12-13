@@ -4177,7 +4177,7 @@ export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRou
         suppressProjectClickForContextMenuRef={suppressProjectClickForContextMenuRef}
         projectsLength={projectsLength}
       />
-      <SidebarChromeFooter />
+      <SidebarChromeFooter isElectron={isElectron} />
     </>
   );
 }

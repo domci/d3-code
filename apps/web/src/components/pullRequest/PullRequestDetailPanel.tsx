@@ -8,6 +8,7 @@ import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t3tools/client-runtime/sta
 import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
 import { usePullRequestStack } from "~/state/usePullRequestStack";
+import { pullRequestReferenceHostTarget } from "@t3tools/client-runtime/change-request-links";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   executeAtomQuery,
@@ -72,6 +73,7 @@ import {
 import { offHeadPullRequestCheckoutToast } from "./pullRequestCheckoutToast";
 import { usePreparePullRequestThreadAction } from "~/state/sourceControlActions";
 import { cn } from "~/lib/utils";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { readLocalApi } from "~/localApi";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
 import { useProjects, useServerConfigs, useThreadShell } from "~/state/entities";
@@ -115,6 +117,7 @@ import { PullRequestActionsMenu } from "./PullRequestActionsMenu";
 import {
   PullRequestApproveWorkflowsButton,
   PullRequestCheckoutMenu,
+  PullRequestApproveAction,
   PullRequestPrimaryAction,
 } from "./PullRequestDetailActions";
 import { PullRequestGlyph } from "./pullRequestIcons";
@@ -157,9 +160,9 @@ import {
   mergeHeadPin,
   seenPullRequestHead,
   readableFailure,
-  pullRequestReferenceHostTarget,
   resolvePullRequestReferenceHost,
   resolvePullRequestPrimaryControl,
+  resolvePullRequestViewerReview,
   allowedPullRequestMergeMethods,
   allowsSinglePullRequestMerge,
   canDeletePullRequestBranch,
@@ -178,6 +181,7 @@ import { PullRequestChecksPopover } from "./PullRequestChecksPopover";
 import {
   PullRequestActorLabel,
   PullRequestMetaLine,
+  PullRequestReviewDecisionGlyph,
   PullRequestReviewOutcomeIcon,
   pullRequestChecksState,
   pullRequestChecksStatePresentation,
@@ -382,9 +386,9 @@ function linkedTab(anchor: PullRequestAnchor | null): PullRequestDetailTab | nul
   }
 }
 
-// The Summary restores its scroll on remount; a header left expanded would condense over the
+// Tabs restore their scroll on remount; a header left expanded would condense over the
 // restored position and its scroll compensation would move the view.
-const summaryCondensedByScopeKey = new Map<string, boolean>();
+const condensedByScopeKey = new Map<string, Partial<Record<PullRequestDetailTab, boolean>>>();
 
 export function PullRequestDetailPanel({
   environmentId,
@@ -480,6 +484,8 @@ export function PullRequestDetailPanel({
   const [threadPickerOpen, setThreadPickerOpen] = useState(false);
   const [openReviewRequest, setOpenReviewRequest] = useState(0);
   const backgroundThread = use(BackgroundThreadContext);
+  // The panel's own window: a thread pop-out's panel must not take the main window's keys.
+  const view = useOwnerWindow();
   const revealAnchor = parsePullRequestAnchor(revealUrl);
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
@@ -607,7 +613,7 @@ export function PullRequestDetailPanel({
   // Each tab restores the condensed state its own scrolling left behind.
   const [condensedByTab, setCondensedByTab] = useState<
     Partial<Record<PullRequestDetailTab, boolean>>
-  >(() => ({ summary: summaryCondensedByScopeKey.get(tabScopeKey) ?? false }));
+  >(() => condensedByScopeKey.get(tabScopeKey) ?? {});
   const condensed = condensedByTab[tab] ?? false;
   const scrollerByTab = useRef<Partial<Record<PullRequestDetailTab, HTMLElement | null>>>({});
   // Fresh ref callbacks would detach and reattach every scroller on each render.
@@ -697,7 +703,7 @@ export function PullRequestDetailPanel({
       !shortcutsEnabled ||
       backgroundThread ||
       event.defaultPrevented ||
-      isCommandPaletteOpen() ||
+      isCommandPaletteOpen(view) ||
       (event.target instanceof Element && event.target.closest("[data-keybinding-capture]"))
     )
       return;
@@ -726,9 +732,9 @@ export function PullRequestDetailPanel({
   useEffect(() => {
     if (!shortcutsEnabled || backgroundThread) return;
     const onKeyDown = (event: KeyboardEvent) => copyFromShortcut(event);
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [backgroundThread, shortcutsEnabled]);
+    view.addEventListener("keydown", onKeyDown, true);
+    return () => view.removeEventListener("keydown", onKeyDown, true);
+  }, [backgroundThread, shortcutsEnabled, view]);
   const autoMergeKey = `${pullRequestKey}:${detail?.autoMergeMethod ?? ""}`;
   const [seenAutoMergeKey, setSeenAutoMergeKey] = useState<string | null>(null);
   if (seenAutoMergeKey !== autoMergeKey) {
@@ -1653,9 +1659,12 @@ export function PullRequestDetailPanel({
   const conflicting = isPullRequestConflicting(detail);
   const autoMergeArmed = detail?.state === "open" && detail.autoMergeEnabled === true;
   const armedMergeMethod = detail?.autoMergeMethod;
-  const armedAutoMergeLabel = armedMergeMethod
-    ? resolve(AUTO_MERGE_LABELS[armedMergeMethod])
-    : gt`Auto-merge`;
+  const queue = detail?.mergeQueue;
+  const armedAutoMergeLabel = queue
+    ? gt`Queued (#${{ position: queue.position }}, ${select({ state: queue.state }, { queued: "waiting", mergeable: "ready to merge", unmergeable: "cannot merge", locked: "locked", other: "awaiting checks" })})`
+    : armedMergeMethod
+      ? resolve(AUTO_MERGE_LABELS[armedMergeMethod])
+      : gt`Auto-merge`;
   const workflowApprovalsRequired =
     detail?.state === "open" ? (detail.workflowApprovalsRequired ?? 0) : 0;
   const freshness = detail === null ? null : resolveBaseFreshness(detail);
@@ -1704,6 +1713,7 @@ export function PullRequestDetailPanel({
         can("enable-auto-merge") &&
         allowedMergeMethods.length > 0));
   const showsMergeNow =
+    !queue &&
     canMergeSinglePullRequest &&
     detail?.state === "open" &&
     (primaryAction === "enable-auto-merge" || primaryAction === "auto-merge-armed") &&
@@ -1712,6 +1722,7 @@ export function PullRequestDetailPanel({
     !conflicting &&
     allowedMergeMethods.length > 0;
   const showsMergeMethods =
+    !queue &&
     detail?.state === "open" &&
     can("merge") &&
     !detail.isDraft &&
@@ -1747,12 +1758,27 @@ export function PullRequestDetailPanel({
     : detail
       ? summarizePullRequestChecks(detail.checks, resolve)
       : null;
+  const reviewOutcomes =
+    detail && activity !== null && !detail.commentsTruncated
+      ? latestPullRequestReviewOutcomes(detail.comments, detail.commits)
+      : null;
   const approvalCount =
-    detail && !detail.commentsTruncated
-      ? latestPullRequestReviewOutcomes(detail.comments, detail.commits).filter(
-          (entry) => entry.outcome === "approved" && !entry.stale,
-        ).length
-      : 0;
+    reviewOutcomes?.filter((entry) => entry.outcome === "approved" && !entry.stale).length ?? 0;
+  // Without full verdict history, an existing approval would read as missing or a stale one as current.
+  const viewerReview =
+    detail && reviewOutcomes !== null && !hostClient?.omitsReviewVerdicts
+      ? resolvePullRequestViewerReview({
+          viewer: detail.viewer,
+          author: detail.author,
+          state: detail.state,
+          isDraft: detail.isDraft,
+          canApprove:
+            detail.capabilities.review.verdicts.includes("approve") &&
+            detail.viewerPermissions.verdicts.includes("approve"),
+          outcomes: reviewOutcomes,
+        })
+      : null;
+  const approvalAdvisory = detail?.viewerPermissions.approvalAdvisory === true;
 
   const checkoutControl =
     context === "page" ? (
@@ -1896,18 +1922,43 @@ export function PullRequestDetailPanel({
                   onSelect={onSelectPullRequest}
                   mergeMethod={selectedMergeMethod}
                   stale={!nativeStackQuery.isFresh}
-                  canMerge={supportsStackActions && can("merge") && allowedMergeMethods.length > 0}
+                  canMerge={
+                    !queue && supportsStackActions && can("merge") && allowedMergeMethods.length > 0
+                  }
                   canRebase={supportsStackActions && detail.viewerPermissions.stackRebase === true}
                   canAutoMerge={
-                    stackAutoMerge && can("enable-auto-merge") && allowedMergeMethods.length > 0
+                    !queue &&
+                    stackAutoMerge &&
+                    can("enable-auto-merge") &&
+                    allowedMergeMethods.length > 0
                   }
                   preferAutoMerge={checksState !== null && checksState !== "passing"}
-                  autoMergeArmed={stackAutoMerge && autoMergeArmed}
+                  autoMergeArmed={!queue && stackAutoMerge && autoMergeArmed}
                   canCancelAutoMerge={stackAutoMerge && can("disable-auto-merge")}
                   onActed={() => {
                     refreshDetail();
                     onActed?.();
                   }}
+                />
+              ) : null}
+              {viewerReview !== null ? (
+                <PullRequestApproveAction
+                  key={pullRequestKey}
+                  environmentId={environmentId}
+                  reference={reference}
+                  pullRequestKey={pullRequestKey}
+                  headSha={shownHeadSha}
+                  viewerReview={viewerReview}
+                  reviewsReadAt={activityQuery.dataUpdatedAt}
+                  emphasized={
+                    !approvalAdvisory &&
+                    !stackOwnsMerge &&
+                    primaryAction !== "merge" &&
+                    primaryAction !== "enable-auto-merge"
+                  }
+                  approvalAdvisory={approvalAdvisory}
+                  onFinishReview={() => setOpenReviewRequest((count) => count + 1)}
+                  onApproved={refreshDetail}
                 />
               ) : null}
               <PullRequestPrimaryAction
@@ -2329,7 +2380,9 @@ export function PullRequestDetailPanel({
                         ? "…"
                         : detail.commits.length.toLocaleString()}
                   </span>
-                  {approvalCount > 0 ? (
+                  {detail.reviewDecision ? (
+                    <PullRequestReviewDecisionGlyph decision={detail.reviewDecision} labeled />
+                  ) : approvalCount > 0 ? (
                     <span
                       className={cn(
                         "inline-flex items-center gap-1",
@@ -2395,8 +2448,9 @@ export function PullRequestDetailPanel({
             next = true;
           }
           if (next === previous) return;
-          if (tab === "summary") summaryCondensedByScopeKey.set(tabScopeKey, next);
-          setCondensedByTab({ ...condensedByTab, [tab]: next });
+          const nextByTab = { ...condensedByTab, [tab]: next };
+          condensedByScopeKey.set(tabScopeKey, nextByTab);
+          setCondensedByTab(nextByTab);
         }}
       >
         {detailQuery.error && !detail ? (

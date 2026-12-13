@@ -66,11 +66,13 @@ import {
   resolveDefaultWorktreeBaseBranch,
   resolveDraftEnvModeAfterBranchChange,
   resolveEffectiveEnvMode,
+  resolveEnvironmentSelectionAfterBranchChange,
   sanitizeNewRefName,
   shouldIncludeBranchPickerItem,
   toBranchActionErrorMessage,
 } from "./BranchToolbar.logic";
 import {
+  ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
   resolveDisplayedThreadPr,
   useThreadDisplayedPullRequest,
@@ -209,6 +211,7 @@ export function BranchToolbarBranchSelector({
     worktreePath: string | null,
     automatic = false,
     onMetadataFailure?: () => void,
+    remoteBase = false,
   ) => {
     if (
       !activeThreadId ||
@@ -262,7 +265,11 @@ export function BranchToolbarBranchSelector({
       branch,
       worktreePath,
       envMode: nextDraftEnvMode,
-      environmentSelection: automatic ? (draftThread?.environmentSelection ?? "auto") : "manual",
+      environmentSelection: resolveEnvironmentSelectionAfterBranchChange({
+        automatic,
+        remoteBase,
+        current: draftThread?.environmentSelection,
+      }),
       projectRef: scopeProjectRef(environmentId, activeProject.id),
     });
     return true;
@@ -532,7 +539,7 @@ export function BranchToolbarBranchSelector({
     let latest = readLatestThreadState();
     if (isSelectingWorktreeBase) {
       if (latest.worktreePath) return;
-      setThreadBranch(listedRef.name, null);
+      setThreadBranch(listedRef.name, null, false, undefined, listedRef.isRemote === true);
       handleOpenChange(false);
       onComposerFocusRequest?.();
       return;
@@ -980,6 +987,15 @@ export function BranchToolbarBranchSelector({
             onOpenPullRequest={(event, targetUrl = prUrl) => {
               if (targetUrl) openPrLink(event, targetUrl);
             }}
+          />
+        ) : null}
+        {displayMode !== "panel" && linkedIssues.length > 0 ? (
+          <ThreadLinkedIssueBadgeControl
+            render={<ComposerControl size="xs" className="min-w-0 max-w-28 shrink" />}
+            environmentId={environmentId}
+            threadRef={threadRef}
+            issues={linkedIssues}
+            onOpenList={() => useRightPanelStore.getState().open(threadRef, "pull-requests")}
           />
         ) : null}
         <span

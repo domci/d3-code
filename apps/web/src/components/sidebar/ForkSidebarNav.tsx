@@ -24,6 +24,9 @@ import { IssueGlyph } from "../issue/issuePresentation";
 import { isAppModalPage, isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarUpdatePill } from "./SidebarUpdatePill";
+import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
+import { useAtomValue } from "@effect/atom-react";
+import { hasMcpFailuresAtom } from "../../state/presentation";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 
 // D3 fork chrome, kept out of upstream's SidebarChrome so upstream merges touch it as little
@@ -106,6 +109,7 @@ export const ForkSidebarNav = memo(function ForkSidebarNav() {
   const isCode = !isSidebarUtilityPage(pathname) && !isAppModalPage(pathname);
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -180,13 +184,24 @@ export const ForkSidebarNav = memo(function ForkSidebarNav() {
       ) : null}
       <SidebarThreadUndoNotice />
       <ForkNavItem
-        icon={<SettingsIcon />}
+        icon={
+          <span className="relative inline-flex">
+            <SettingsIcon />
+            {hasMcpFailures ? (
+              <span
+                aria-hidden
+                className="absolute -right-1 -top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+              />
+            ) : null}
+          </span>
+        }
         label={gt`Settings`}
         active={isSettings}
         className="ml-auto"
         onClick={handleSettingsClick}
       />
       <SidebarUpdatePill />
+      <SidebarHostPressureWarning />
     </SidebarMenu>
   );
 });

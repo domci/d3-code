@@ -11,6 +11,7 @@ import {
 } from "@t3tools/shared/claudeCompaction";
 import {
   deriveLatestContextWindowSnapshot,
+  keptProviderTurns,
   latestProviderTurnTokenUsage,
 } from "../contextWindow.ts";
 
@@ -131,7 +132,9 @@ export function compactBeforeSendTokens(input: {
     (thread) => thread.id === activeProviderThreadId,
   );
   const liveUsage = latestProviderTurnTokenUsage(
-    projection.providerTurns.filter((turn) => turn.providerThreadId === activeProviderThreadId),
+    keptProviderTurns(projection).filter(
+      (turn) => turn.providerThreadId === activeProviderThreadId,
+    ),
     input.selection.instanceId === projection.thread.modelSelection.instanceId ? projection : null,
     providerThread,
   );
