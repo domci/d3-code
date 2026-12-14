@@ -196,6 +196,7 @@ const runSync = (input: {
           readThreadSnapshot: unused,
           rollbackThread: unused,
           forkThread: unused,
+          applyThreadTitle: ({ title }) => providerCall(`live-title:${title}`),
           setThreadTitle: ({ title }) => providerCall(`title:${title}`),
           setThreadArchived: ({ archived }) => providerCall(`archived:${archived}`),
         };
@@ -290,10 +291,19 @@ const runSync = (input: {
   }).pipe(Effect.scoped, Effect.provide(Layer.merge(layer, NodeServices.layer)));
 };
 
-it.effect("names the provider thread through a live session without opening another", () =>
+it.effect("names the provider thread through a session it opens, then lets it go", () =>
+  Effect.gen(function* () {
+    assert.deepStrictEqual(yield* runSync({ aspects: ["title"] }), {
+      calls: ["open", "title:Fix the login bug"],
+      liveAfter: false,
+    });
+  }),
+);
+
+it.effect("leaves a live session's rename to its own title path", () =>
   Effect.gen(function* () {
     assert.deepStrictEqual(yield* runSync({ aspects: ["title"], live: true }), {
-      calls: ["title:Fix the login bug"],
+      calls: [],
       liveAfter: true,
     });
   }),
@@ -301,7 +311,7 @@ it.effect("names the provider thread through a live session without opening anot
 
 it.effect("does not push the placeholder title", () =>
   Effect.gen(function* () {
-    const { calls } = yield* runSync({ aspects: ["title"], live: true, title: "New thread" });
+    const { calls } = yield* runSync({ aspects: ["title"], title: "New thread" });
     assert.deepStrictEqual(calls, []);
   }),
 );

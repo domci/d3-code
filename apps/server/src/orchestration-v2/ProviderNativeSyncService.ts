@@ -69,10 +69,13 @@ export const layer: Layer.Layer<
         const title = thread.title.trim();
         const controls = (yield* adapters.get(providerThread.providerInstanceId))
           .nativeThreadControls;
+        const live = Option.getOrNull(yield* sessions.get(providerSessionId));
         const wantsTitle =
           input.aspects.includes("title") &&
           controls?.title === true &&
-          title !== PLACEHOLDER_TITLE;
+          title !== PLACEHOLDER_TITLE &&
+          // A live session takes renames through provider-session.apply-thread-title.
+          live?.applyThreadTitle === undefined;
         const wantsArchive = input.aspects.includes("archive") && controls?.archive === true;
         if (!wantsTitle && !wantsArchive) return;
 
@@ -81,7 +84,6 @@ export const layer: Layer.Layer<
         const existingSession = projection.providerSessions.find(
           (candidate) => candidate.id === providerSessionId,
         );
-        const live = Option.getOrNull(yield* sessions.get(providerSessionId));
         const runtime =
           live ??
           (yield* sessions.open({
