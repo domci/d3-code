@@ -12,6 +12,7 @@ import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
+import { T, useGT, Var } from "gt-react";
 import { useContext, useDeferredValue, useRef, useState, type ReactNode } from "react";
 
 import { isElectron } from "../../env";
@@ -115,6 +116,7 @@ type Repository = BoardRepository<ProjectRecord>;
 
 export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch }) {
   const { search } = props;
+  const gt = useGT();
   const allProjects = useProjects();
   const projectsKnown = useAllEnvironmentShellsBootstrapped();
   const registry = useContext(RegistryContext);
@@ -281,8 +283,8 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
     if (target === null) {
       toastManager.add({
         type: "error",
-        title: "Cannot move the card here",
-        description: `${repo.label}'s project has no such status.`,
+        title: gt`Cannot move the card here`,
+        description: gt`${{ repository: repo.label }}'s project has no such status.`,
       });
       return false;
     }
@@ -307,7 +309,7 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
       if (!isAtomCommandInterrupted(result)) {
         toastManager.add({
           type: "error",
-          title: "Could not move the card",
+          title: gt`Could not move the card`,
           description: formatEnvironmentQueryError(result.cause),
         });
       }
@@ -348,7 +350,10 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
       if (!isAtomCommandInterrupted(result))
         toastManager.add({
           type: "error",
-          title: `Could not ${state === "closed" ? "close" : "reopen"} ${item.title}`,
+          title:
+            state === "closed"
+              ? gt`Could not close ${{ title: item.title }}`
+              : gt`Could not reopen ${{ title: item.title }}`,
           description: formatEnvironmentQueryError(result.cause),
         });
       return false;
@@ -405,7 +410,7 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
             prompt,
             threadOptions,
           );
-          if (!opened) toastManager.add({ type: "error", title: "Could not open a new thread" });
+          if (!opened) toastManager.add({ type: "error", title: gt`Could not open a new thread` });
         }
         if (opened) group.forEach((entry) => toggleSelected(entry, false));
         return opened;
@@ -416,27 +421,39 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
 
   let body: ReactNode;
   if (!projectsKnown) {
-    body = <BoardStatus>Loading projects…</BoardStatus>;
+    body = (
+      <BoardStatus>
+        <T>Loading projects…</T>
+      </BoardStatus>
+    );
   } else if (repos.length === 0) {
     body = (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>No GitHub repository</EmptyTitle>
+          <EmptyTitle>
+            <T>No GitHub repository</T>
+          </EmptyTitle>
           <EmptyDescription>
-            Add a project whose repository is hosted on GitHub to see its board.
+            <T>Add a project whose repository is hosted on GitHub to see its board.</T>
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
   } else if (loaded.length === 0 && states.some((state) => !state.settled)) {
-    body = <BoardStatus>Loading boards…</BoardStatus>;
+    body = (
+      <BoardStatus>
+        <T>Loading boards…</T>
+      </BoardStatus>
+    );
   } else if (loaded.length === 0 && failures.length === 0) {
     body = (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>No GitHub Project is linked to any of your repositories.</EmptyTitle>
+          <EmptyTitle>
+            <T>No GitHub Project is linked to any of your repositories.</T>
+          </EmptyTitle>
           <EmptyDescription>
-            Link a project to a repository on GitHub to see it here.
+            <T>Link a project to a repository on GitHub to see it here.</T>
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -445,19 +462,21 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
     body = (
       <div className="flex min-h-full flex-col gap-3">
         {failures.length === 0 ? null : <BoardError failures={failures} />}
-        <div className="flex flex-wrap items-center gap-2" aria-label="Board selection">
+        <div className="flex flex-wrap items-center gap-2" aria-label={gt`Board selection`}>
           <Button
             size="sm"
             variant="outline"
             disabled={busy || visibleItems.length === 0}
             onClick={() => setSelected(new Set(visibleItems.map(cardKey)))}
           >
-            Select all visible
+            <T>Select all visible</T>
           </Button>
           {selectedItems.length === 0 ? null : (
             <>
               <span className="text-sm text-muted-foreground" role="status">
-                {selectedItems.length} selected
+                <T>
+                  <Var>{selectedItems.length}</Var> selected
+                </T>
               </span>
               <Button
                 size="sm"
@@ -465,17 +484,17 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
                 disabled={busy}
                 onClick={() => setSelected(new Set())}
               >
-                Clear selection
+                <T>Clear selection</T>
               </Button>
               <BoardSelect
-                label="Move to"
+                label={gt`Move to`}
                 value=""
                 disabled={!canMove || busy}
                 onChange={(key) => {
                   if (key) void runBatch(selectedItems, (item) => dropOnColumn(item, key));
                 }}
               >
-                <option value="">Choose status</option>
+                <option value="">{gt`Choose status`}</option>
                 {columns
                   .filter((column) =>
                     selectedItems.every((item) => dropTarget(item, column.key) !== null),
@@ -502,7 +521,9 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
                     }
                     onClick={() => void runBatch(eligible, (item) => changeIssueState(item, state))}
                   >
-                    {state === "closed" ? "Close" : "Reopen"} issues ({eligible.length})
+                    {state === "closed"
+                      ? gt`Close issues (${{ count: eligible.length }})`
+                      : gt`Reopen issues (${{ count: eligible.length }})`}
                   </Button>
                 );
               })}
@@ -512,7 +533,7 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
                 disabled={busy}
                 onClick={() => openThreadSetup(selectedItems)}
               >
-                Start thread{selectedItems.length > 1 ? "s" : ""}
+                {selectedItems.length > 1 ? gt`Start threads` : gt`Start thread`}
               </Button>
             </>
           )}
@@ -522,7 +543,10 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
           .filter((entry) => entry.board.truncated)
           .map((entry) => (
             <p key={entry.repoKey} className="text-xs text-muted-foreground">
-              Showing the first 1,000 items of {repoOf(entry.repoKey)?.label}&apos;s project.
+              <T>
+                Showing the first 1,000 items of <Var>{repoOf(entry.repoKey)?.label}</Var>&apos;s
+                project.
+              </T>
             </p>
           ))}
         <div className="flex min-h-80 flex-1 items-stretch gap-3 overflow-x-auto pb-2">
@@ -577,12 +601,15 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
         <DialogPopup>
           <DialogHeader>
             <DialogTitle>
-              Start{" "}
-              {threadItems.length === 1 ? "thread" : `threads for ${threadItems.length} cards`}
+              {threadItems.length === 1
+                ? gt`Start thread`
+                : gt`Start threads for ${{ count: threadItems.length }} cards`}
             </DialogTitle>
             <DialogDescription>
-              Choose the model, thinking level and workspace. Start runs the threads now; a draft
-              opens them for review first.
+              <T>
+                Choose the model, thinking level and workspace. Start runs the threads now; a draft
+                opens them for review first.
+              </T>
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -590,16 +617,20 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
               {threadItems.length > 1 ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <BoardSelect
-                    label="Threads"
+                    label={gt`Threads`}
                     value={grouping}
                     onChange={(value) => setGrouping(value === "separate" ? "separate" : "one")}
                   >
-                    <option value="one">One thread for all cards</option>
-                    <option value="separate">One thread per card</option>
+                    <option value="one">{gt`One thread for all cards`}</option>
+                    <option value="separate">{gt`One thread per card`}</option>
                   </BoardSelect>
                   {grouping === "one" &&
                   new Set(threadItems.map((item) => item.repoKey)).size > 1 ? (
-                    <BoardSelect label="Project" value={threadRepoKey} onChange={setThreadRepoKey}>
+                    <BoardSelect
+                      label={gt`Project`}
+                      value={threadRepoKey}
+                      onChange={setThreadRepoKey}
+                    >
                       {repos
                         .filter((repo) => threadItems.some((item) => item.repoKey === repo.key))
                         .map((repo) => (
@@ -628,9 +659,11 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
       </Dialog>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground">
         <WorkspacePageHeader electron={isElectron}>
-          <WorkspaceBreadcrumb ariaLabel="Board breadcrumb">
+          <WorkspaceBreadcrumb ariaLabel={gt`Board breadcrumb`}>
             <WorkspaceBreadcrumbItem current>
-              <h1>Board</h1>
+              <h1>
+                <T>Board</T>
+              </h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
         </WorkspacePageHeader>
@@ -640,8 +673,8 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
               <input
                 type="search"
                 value={cardSearch}
-                placeholder="Search cards"
-                aria-label="Search cards by number, title, repository, label, assignee or text"
+                placeholder={gt`Search cards`}
+                aria-label={gt`Search cards by number, title, repository, label, assignee or text`}
                 onChange={(event) => setCardSearch(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") setCardSearch("");
@@ -651,15 +684,18 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
               {cardSearch === "" ? null : (
                 <>
                   <span className="text-xs tabular-nums text-muted-foreground">
-                    {columns.reduce((total, column) => total + column.items.length, 0)} found
+                    <T>
+                      <Var>{columns.reduce((total, column) => total + column.items.length, 0)}</Var>{" "}
+                      found
+                    </T>
                   </span>
                   <Button
                     size="xs"
                     variant="ghost"
-                    aria-label="Clear search"
+                    aria-label={gt`Clear search`}
                     onClick={() => setCardSearch("")}
                   >
-                    Clear
+                    <T>Clear</T>
                   </Button>
                 </>
               )}
@@ -668,7 +704,9 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
           {boardRepos.length === 0 ? null : (
             <Menu>
               <MenuTrigger render={<Button variant="outline" size="sm" />}>
-                Repositories ({activeKeys.size}/{boardRepos.length})
+                <T>
+                  Repositories (<Var>{activeKeys.size}</Var>/<Var>{boardRepos.length}</Var>)
+                </T>
               </MenuTrigger>
               <MenuPopup align="end" side="bottom">
                 {boardRepos.map((repo) => (
@@ -702,13 +740,13 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
           {loaded.length === 0 ? null : (
             <>
               <BoardSelect
-                label="Label"
+                label={gt({ context: "issue label filter" })`Label`}
                 value={filters.label ?? ""}
                 onChange={(value) =>
                   setFilterState({ ...filters, label: value === "" ? null : value })
                 }
               >
-                <option value="">All labels</option>
+                <option value="">{gt`All labels`}</option>
                 {facets.labels.map((label) => (
                   <option key={label} value={label}>
                     {label}
@@ -716,24 +754,24 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
                 ))}
               </BoardSelect>
               <BoardSelect
-                label="State"
+                label={gt({ context: "issue state filter" })`State`}
                 value={filters.state}
                 onChange={(value) =>
                   setFilterState({ ...filters, state: value as BoardStateFilter })
                 }
               >
-                <option value="all">All</option>
-                <option value="open">Open</option>
-                <option value="closed">Closed</option>
+                <option value="all">{gt({ context: "any issue state" })`All`}</option>
+                <option value="open">{gt({ context: "issue state" })`Open`}</option>
+                <option value="closed">{gt({ context: "issue state" })`Closed`}</option>
               </BoardSelect>
               <BoardSelect
-                label="Assignee"
+                label={gt`Assignee`}
                 value={filters.assignee ?? ""}
                 onChange={(value) =>
                   setFilterState({ ...filters, assignee: value === "" ? null : value })
                 }
               >
-                <option value="">All assignees</option>
+                <option value="">{gt`All assignees`}</option>
                 {facets.assignees.map((login) => (
                   <option key={login} value={login}>
                     {login}
@@ -745,7 +783,7 @@ export function ProjectBoardPage(props: { readonly search: ProjectBoardSearch })
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="Refresh board"
+            aria-label={gt`Refresh board`}
             disabled={repos.length === 0 || pending}
             onClick={() => boardAtoms.forEach((atom) => registry.refresh(atom))}
           >
@@ -774,17 +812,20 @@ function BoardError(props: {
     readonly scopeMissing: boolean;
   }>;
 }) {
+  const gt = useGT();
   const scopeMissing = props.failures.some((failure) => failure.scopeMissing);
   const others = props.failures.filter((failure) => !failure.scopeMissing);
   return (
     <Alert variant="error">
       <AlertTitle>
-        {scopeMissing ? "GitHub Projects access is missing" : "Could not load some boards"}
+        {scopeMissing ? gt`GitHub Projects access is missing` : gt`Could not load some boards`}
       </AlertTitle>
       <AlertDescription>
         {scopeMissing ? (
           <>
-            <p>Your GitHub token cannot read Projects. Run this, then refresh:</p>
+            <p>
+              <T>Your GitHub token cannot read Projects. Run this, then refresh:</T>
+            </p>
             <code className="mt-1 inline-block rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs">
               {PROJECT_BOARD_SCOPE_COMMAND}
             </code>
@@ -842,6 +883,7 @@ function BoardColumn(props: {
   readonly onSelect: (item: BoardCardItem, checked: boolean) => void;
   readonly onSelectColumn: (items: ReadonlyArray<BoardCardItem>, checked: boolean) => void;
 }) {
+  const gt = useGT();
   const { column } = props;
   const selectedCount = column.items.filter((item) => props.selected.has(cardKey(item))).length;
   return (
@@ -865,7 +907,7 @@ function BoardColumn(props: {
     >
       <header className="flex items-center gap-2 px-1 text-sm font-medium">
         <Checkbox
-          aria-label={`Select all in ${column.name}`}
+          aria-label={gt`Select all in ${{ column: column.name }}`}
           checked={column.items.length > 0 && selectedCount === column.items.length}
           indeterminate={selectedCount > 0 && selectedCount < column.items.length}
           disabled={props.busy || column.items.length === 0}
@@ -919,6 +961,7 @@ function BoardCard(props: {
   readonly busy: boolean;
   readonly onSelect: (item: BoardCardItem, checked: boolean) => void;
 }) {
+  const gt = useGT();
   const { item, repo } = props;
   const url = item.url;
   const badge =
@@ -953,7 +996,7 @@ function BoardCard(props: {
       )}
       <div className="flex items-start gap-2">
         <Checkbox
-          aria-label={`Select ${item.title}`}
+          aria-label={gt`Select ${{ title: item.title }}`}
           checked={props.selected}
           disabled={props.busy}
           onCheckedChange={(checked) => props.onSelect(item, checked)}
@@ -1009,7 +1052,7 @@ function BoardCard(props: {
           disabled={props.busy}
           onClick={() => props.onStartThread(item)}
         >
-          Start thread
+          <T>Start thread</T>
         </Button>
       </div>
     </li>

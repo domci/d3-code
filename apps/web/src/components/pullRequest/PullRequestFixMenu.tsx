@@ -1,3 +1,4 @@
+import { useGT } from "gt-react";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
@@ -11,8 +12,8 @@ export function PullRequestFixMenu({
   render,
   children,
   canFixHere,
-  hereLabel = "Fix in this session",
-  newLabel = "Fix in new session",
+  hereLabel,
+  newLabel,
   newDisabled = false,
   disabled = false,
   onFix,
@@ -26,6 +27,7 @@ export function PullRequestFixMenu({
   disabled?: boolean;
   onFix: (where: "here" | "new") => void;
 }) {
+  const gt = useGT();
   if (!canFixHere) {
     return cloneElement(render, { disabled, onClick: () => onFix("new") }, children);
   }
@@ -33,9 +35,9 @@ export function PullRequestFixMenu({
     <Menu>
       <MenuTrigger render={cloneElement(render, { disabled })}>{children}</MenuTrigger>
       <MenuPopup align="end" side="bottom">
-        <MenuItem onClick={() => onFix("here")}>{hereLabel}</MenuItem>
+        <MenuItem onClick={() => onFix("here")}>{hereLabel ?? gt`Fix in this session`}</MenuItem>
         <MenuItem disabled={newDisabled} onClick={() => onFix("new")}>
-          {newLabel}
+          {newLabel ?? gt`Fix in new session`}
         </MenuItem>
       </MenuPopup>
     </Menu>

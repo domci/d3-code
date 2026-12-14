@@ -1,4 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts";
+import { T, useGT } from "gt-react";
 import { GitForkIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -24,7 +25,7 @@ export function ForkThreadMenu({
   environmentId,
   source,
   busy,
-  label = "Fork from this response",
+  label: labelProp,
   onFork,
 }: {
   environmentId: EnvironmentId;
@@ -33,6 +34,8 @@ export function ForkThreadMenu({
   label?: string;
   onFork: (newWorktree?: { readonly baseBranch: string }) => void;
 }) {
+  const gt = useGT();
+  const label = labelProp ?? gt`Fork from this response`;
   const [open, setOpen] = useState(false);
   const [choosingBase, setChoosingBase] = useState(false);
   const [pickedBase, setPickedBase] = useState<string | null>(null);
@@ -67,7 +70,9 @@ export function ForkThreadMenu({
       <PopoverPopup side="top" align="start" width="sm" padding="compact">
         {choosingBase ? (
           <div className="flex flex-col gap-2">
-            <PopoverTitle>Base branch</PopoverTitle>
+            <PopoverTitle>
+              <T>Base branch</T>
+            </PopoverTitle>
             <WorktreeBaseBranchPicker
               environmentId={environmentId}
               cwd={source.cwd}
@@ -83,7 +88,7 @@ export function ForkThreadMenu({
                 onFork({ baseBranch });
               }}
             >
-              Fork
+              <T context="verb, creates a copy of the conversation">Fork</T>
             </Button>
           </div>
         ) : (
@@ -98,7 +103,7 @@ export function ForkThreadMenu({
                 onFork();
               }}
             >
-              Fork in same worktree
+              <T>Fork in same worktree</T>
             </Button>
             <Button
               type="button"
@@ -107,7 +112,7 @@ export function ForkThreadMenu({
               className="justify-start"
               onClick={() => setChoosingBase(true)}
             >
-              Fork into new worktree…
+              <T>Fork into new worktree…</T>
             </Button>
           </div>
         )}

@@ -6,8 +6,10 @@ import {
 import type { EnvironmentId, ProjectId, RuntimeMode } from "@t3tools/contracts";
 import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
 import { useNavigate } from "@tanstack/react-router";
+import { msg } from "gt-react";
 
 import { toastManager } from "../components/ui/toast";
+import { m } from "../i18n/messages";
 import { newMessageId, newThreadId, randomUUID } from "../lib/utils";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -60,7 +62,10 @@ export function useStartThreadWithPrompt() {
   const createSharedWorktree = async (project: StartThreadProject, options: StartThreadOptions) => {
     const base = await resolveBase(project, options.branch);
     if (base === null) {
-      toastManager.add({ type: "error", title: "Select a base branch for the new worktree" });
+      toastManager.add({
+        type: "error",
+        title: m(msg("Select a base branch for the new worktree")),
+      });
       return null;
     }
     const created = await createWorktree({
@@ -77,7 +82,7 @@ export function useStartThreadWithPrompt() {
       if (!isAtomCommandInterrupted(created))
         toastManager.add({
           type: "error",
-          title: "Could not create the shared worktree",
+          title: m(msg("Could not create the shared worktree")),
           description: failureMessage(created),
         });
       return null;
@@ -101,7 +106,10 @@ export function useStartThreadWithPrompt() {
     const worktree = shared === undefined && options.envMode === "worktree";
     const base = worktree ? await resolveBase(project, options.branch) : null;
     if (worktree && base === null) {
-      toastManager.add({ type: "error", title: "Select a base branch for the new worktree" });
+      toastManager.add({
+        type: "error",
+        title: m(msg("Select a base branch for the new worktree")),
+      });
       return false;
     }
     const result = await startTurn({
@@ -148,7 +156,7 @@ export function useStartThreadWithPrompt() {
       if (!isAtomCommandInterrupted(result))
         toastManager.add({
           type: "error",
-          title: `Could not start ${input.title}`,
+          title: m(msg`Could not start ${{ title: input.title }}`),
           description: failureMessage(result),
         });
       return false;
@@ -161,7 +169,7 @@ export function useStartThreadWithPrompt() {
       if (setup._tag === "Failure" && !isAtomCommandInterrupted(setup))
         toastManager.add({
           type: "error",
-          title: "Worktree setup script did not start",
+          title: m(msg("Worktree setup script did not start")),
           description: failureMessage(setup),
         });
     }

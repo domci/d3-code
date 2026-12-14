@@ -1,5 +1,6 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { T, useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -66,6 +67,7 @@ export function SuggestedTaskCard(props: {
   readonly threadRef: ScopedThreadRef | undefined;
 }) {
   const { task } = props;
+  const gt = useGT();
   const openDraft = useOpenDraftWithPrompt();
   const [opening, setOpening] = useState(false);
   const thread = useThreadShell(props.threadRef ?? null);
@@ -82,7 +84,7 @@ export function SuggestedTaskCard(props: {
           type="button"
           size="icon-xs"
           variant="ghost"
-          aria-label="Dismiss suggestion"
+          aria-label={gt`Dismiss suggestion`}
           onClick={() => {
             rememberDismissed(dismissKey);
             setDismissed(true);
@@ -104,7 +106,7 @@ export function SuggestedTaskCard(props: {
             void openDraft(projectRef, task.prompt).finally(() => setOpening(false));
           }}
         >
-          Start thread
+          <T>Start thread</T>
         </Button>
         <Button
           type="button"
@@ -124,7 +126,7 @@ export function SuggestedTaskCard(props: {
             );
           }}
         >
-          Add to this session
+          <T>Add to this session</T>
         </Button>
       </div>
     </div>

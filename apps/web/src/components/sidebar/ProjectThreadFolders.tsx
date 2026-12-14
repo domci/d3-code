@@ -1,4 +1,5 @@
 import { useDroppable } from "@dnd-kit/core";
+import { T, useGT, Var } from "gt-react";
 import { ChevronRightIcon, FolderIcon, MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
@@ -79,6 +80,7 @@ export function buildSidebarThreadFolders(projects: readonly Project[]) {
 }
 
 export function useProjectThreadFolders(projects: readonly Project[]) {
+  const gt = useGT();
   const update = useOrchestrationCommand(projectEnvironment.update, { reportFailure: false });
   const [editor, setEditor] = useState<{ project: Project; folder?: ProjectThreadFolder } | null>(
     null,
@@ -96,8 +98,8 @@ export function useProjectThreadFolders(projects: readonly Project[]) {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: "Could not update folder",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: gt`Could not update folder`,
+        description: error instanceof Error ? error.message : gt`Please try again.`,
       });
     }
     return false;
@@ -132,13 +134,17 @@ export function useProjectThreadFolders(projects: readonly Project[]) {
       >
         <DialogPopup>
           <DialogHeader>
-            <DialogTitle>{editor?.folder ? "Rename folder" : "New folder"}</DialogTitle>
-            <DialogDescription>Organize threads in {editor?.project.title}.</DialogDescription>
+            <DialogTitle>{editor?.folder ? gt`Rename folder` : gt`New folder`}</DialogTitle>
+            <DialogDescription>
+              <T>
+                Organize threads in <Var>{editor?.project.title}</Var>.
+              </T>
+            </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <Input
               autoFocus
-              aria-label="Folder name"
+              aria-label={gt`Folder name`}
               maxLength={100}
               value={name}
               disabled={saving}
@@ -153,10 +159,10 @@ export function useProjectThreadFolders(projects: readonly Project[]) {
           </DialogPanel>
           <DialogFooter>
             <Button variant="outline" disabled={saving} onClick={() => setEditor(null)}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button disabled={saving || !name.trim()} onClick={() => void save()}>
-              Save
+              <T>Save</T>
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -180,6 +186,7 @@ export function ProjectThreadFolderRow({
   onRename: () => void;
   onDelete: () => void;
 }) {
+  const gt = useGT();
   const canOperate = useEnvironmentScope(
     entry.project.environmentId,
     AuthOrchestrationOperateScope,
@@ -188,8 +195,8 @@ export function ProjectThreadFolderRow({
   const menu = async (position: { x: number; y: number }) => {
     const action = await ensureLocalApi().contextMenu.show(
       [
-        { id: "rename", label: "Rename folder", disabled: !canOperate },
-        { id: "delete", label: "Delete folder (keep threads)", disabled: !canOperate },
+        { id: "rename", label: gt`Rename folder`, disabled: !canOperate },
+        { id: "delete", label: gt`Delete folder (keep threads)`, disabled: !canOperate },
       ],
       position,
     );
@@ -223,7 +230,7 @@ export function ProjectThreadFolderRow({
       <Button
         variant="ghost"
         size="icon-xs"
-        aria-label={`Actions for folder ${entry.folder.name}`}
+        aria-label={gt`Actions for folder ${{ name: entry.folder.name }}`}
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
           void menu({ x: rect.left, y: rect.bottom });

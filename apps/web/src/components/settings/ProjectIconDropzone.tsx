@@ -1,3 +1,4 @@
+import { useGT } from "gt-react";
 import { ImageUpIcon } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -18,6 +19,7 @@ export function ProjectIconDropzone({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const gt = useGT();
   const inactive = disabled || busyLabel !== null;
 
   const pick = (file: File | undefined) => {
@@ -34,7 +36,7 @@ export function ProjectIconDropzone({
       <button
         type="button"
         disabled={inactive}
-        aria-label="Upload a project icon from this device"
+        aria-label={gt`Upload a project icon from this device`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(event) => {
           event.preventDefault();
@@ -48,7 +50,7 @@ export function ProjectIconDropzone({
         )}
       >
         <ImageUpIcon className="size-4" aria-hidden />
-        {busyLabel ?? "Drop an image or click to upload"}
+        {busyLabel ?? gt`Drop an image or click to upload`}
       </button>
       <input
         ref={inputRef}

@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { T, useGT } from "gt-react";
 import { useEffect, useState } from "react";
 
 import type { StartThreadOptions } from "../../hooks/useStartThreadWithPrompt";
@@ -58,13 +59,13 @@ export function BoardThreadSetup(props: {
           disabled={environments.some((project) => !options.has(project.environmentId))}
           onClick={() => props.onSubmit(options, false)}
         >
-          Open as draft
+          <T>Open as draft</T>
         </Button>
         <Button
           disabled={environments.some((project) => !options.has(project.environmentId))}
           onClick={() => props.onSubmit(options, true)}
         >
-          Start
+          <T context="verb, starts the threads">Start</T>
         </Button>
       </div>
     </div>
@@ -80,6 +81,7 @@ function EnvironmentSetup({
   readonly canShareWorktree: boolean;
   readonly onChange: (environmentId: EnvironmentId, value: StartThreadOptions) => void;
 }) {
+  const gt = useGT();
   const settings = useEnvironmentSettings(project.environmentId);
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(project.environmentId)) ??
@@ -156,10 +158,12 @@ function EnvironmentSetup({
           ) : null}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">No model available in this environment.</p>
+        <p className="text-sm text-muted-foreground">
+          <T>No model available in this environment.</T>
+        </p>
       )}
       <label className="flex items-center gap-2 text-sm">
-        Workspace
+        <T>Workspace</T>
         <select
           value={workspace === "shared" && !canShareWorktree ? "worktree" : workspace}
           onChange={(event) =>
@@ -173,10 +177,10 @@ function EnvironmentSetup({
           }
           className="h-8 rounded-md border border-input bg-background px-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <option value="local">Project checkout</option>
-          <option value="worktree">New worktree per thread</option>
+          <option value="local">{gt`Project checkout`}</option>
+          <option value="worktree">{gt`New worktree per thread`}</option>
           {canShareWorktree ? (
-            <option value="shared">One shared worktree per repository</option>
+            <option value="shared">{gt`One shared worktree per repository`}</option>
           ) : null}
         </select>
       </label>
