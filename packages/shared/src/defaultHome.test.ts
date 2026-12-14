@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - builds real home layouts on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- builds real home layouts on disk.
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

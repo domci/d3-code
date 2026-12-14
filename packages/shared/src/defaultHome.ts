@@ -4,7 +4,7 @@
  * `~/.d3` is checked first. An explicit `T3CODE_HOME` / `--base-dir` never
  * reaches this helper. Every default-home derivation routes through here.
  */
-// @effect-diagnostics nodeBuiltinImport:off - the default home is chosen before any Effect runtime exists.
+// oxlint-disable effecttsgo/node-builtin-import -- the default home is chosen before any Effect runtime exists.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

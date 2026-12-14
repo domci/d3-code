@@ -1,6 +1,5 @@
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 
 import * as GitHubRest from "./GitHubRest.ts";
 import { makeMergeCommitChecksReader, reduceMergeCommitChecks } from "./mergeCommitChecks.ts";
@@ -29,23 +28,23 @@ it.effect("reads the merge commit once, then its check runs each time", () =>
     let checkRuns: ReadonlyArray<ReturnType<typeof run>> = [];
     let merged = true;
     const read = yield* makeMergeCommitChecksReader.pipe(
-      Effect.provide(
-        Layer.mock(GitHubRest.GitHubRest)({
-          rest: ({ path }) =>
-            Effect.sync(() => {
-              paths.push(path);
-              return {
-                status: 200,
-                headers: {},
-                body: path.includes("/check-runs")
-                  ? JSON.stringify({ total_count: checkRuns.length, check_runs: checkRuns })
-                  : JSON.stringify({ merged, merge_commit_sha: sha }),
-                truncated: false,
-                invalidUtf8: false,
-              };
-            }),
-        }),
-      ),
+      Effect.provideService(GitHubRest.GitHubRest, {
+        credential: () => Effect.die("the reader never asks for a credential"),
+        appCredential: () => Effect.die("the reader never asks for a credential"),
+        rest: ({ path }) =>
+          Effect.sync(() => {
+            paths.push(path);
+            return {
+              status: 200,
+              headers: {},
+              body: path.includes("/check-runs")
+                ? JSON.stringify({ total_count: checkRuns.length, check_runs: checkRuns })
+                : JSON.stringify({ merged, merge_commit_sha: sha }),
+              truncated: false,
+              invalidUtf8: false,
+            };
+          }),
+      }),
     );
     const input = { host: "github.com", repository: "acme/web", number: 7 };
 

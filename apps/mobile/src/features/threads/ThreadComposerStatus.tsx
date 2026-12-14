@@ -1,3 +1,4 @@
+import { useGT } from "gt-react-native";
 import { memo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import type { ThreadTaskProgress } from "@t3tools/client-runtime/state/thread-plans";
@@ -17,6 +18,7 @@ export const ThreadComposerStatus = memo(function ThreadComposerStatus(props: {
 }) {
   const [contextExpanded, setContextExpanded] = useState(false);
   const [expandedTaskRunId, setExpandedTaskRunId] = useState<RunId | null>(null);
+  const gt = useGT();
   const usage = props.contextWindow;
   const progress = props.taskProgress;
   if (usage === null && progress === null) return null;
@@ -25,7 +27,9 @@ export const ThreadComposerStatus = memo(function ThreadComposerStatus(props: {
     usage?.maxTokens == null ? "" : `/${formatContextWindowTokens(usage.maxTokens)}`
   }`;
   const percentage = usage?.usedPercentage == null ? "" : ` · ${Math.round(usage.usedPercentage)}%`;
-  const label = `${props.connected ? "Context" : "Last context"} ${tokens}${percentage}`;
+  const label = props.connected
+    ? gt`Context ${{ tokens }}${{ percentage }}`
+    : gt`Last context ${{ tokens }}${{ percentage }}`;
   const reportedAt = usage === null ? null : new Date(usage.updatedAt).toLocaleString();
 
   return (
@@ -36,7 +40,12 @@ export const ThreadComposerStatus = memo(function ThreadComposerStatus(props: {
             <ComposerInlineControl
               label={`${props.connected ? "" : "Last task · "}${progress.completedSteps}/${progress.totalSteps} · ${progress.step}`}
               maxWidth="100%"
-              accessibilityLabel={`${taskExpanded ? "Hide" : "Show"} task checklist. ${progress.completedSteps} of ${progress.totalSteps} steps completed. Current step: ${progress.step}${props.connected ? "" : ". Disconnected; last reported progress"}`}
+              accessibilityLabel={[
+                taskExpanded ? gt`Hide task checklist.` : gt`Show task checklist.`,
+                gt`${{ completed: progress.completedSteps }} of ${{ total: progress.totalSteps }} steps completed.`,
+                gt`Current step: ${{ step: progress.step }}.`,
+                ...(props.connected ? [] : [gt`Disconnected; last reported progress.`]),
+              ].join(" ")}
               expanded={taskExpanded}
               selected={taskExpanded}
               chevronDirection={taskExpanded ? "down" : "right"}
@@ -48,13 +57,17 @@ export const ThreadComposerStatus = memo(function ThreadComposerStatus(props: {
           <ComposerInlineControl
             label={label}
             maxWidth="100%"
-            accessibilityLabel={`${contextExpanded ? "Hide" : "Show"} context details. ${usage.usedTokens} tokens used${
-              usage.maxTokens === null ? "" : ` out of ${usage.maxTokens}`
-            }${percentage}${props.connected ? "" : ". Disconnected; last reported usage"}`}
+            accessibilityLabel={[
+              contextExpanded ? gt`Hide context details.` : gt`Show context details.`,
+              usage.maxTokens === null
+                ? gt`${{ used: usage.usedTokens }} tokens used${{ percentage }}.`
+                : gt`${{ used: usage.usedTokens }} tokens used out of ${{ max: usage.maxTokens }}${{ percentage }}.`,
+              ...(props.connected ? [] : [gt`Disconnected; last reported usage.`]),
+            ].join(" ")}
             accessibilityHint={
               contextExpanded
-                ? "Collapse the last provider report"
-                : "Show when the provider last reported context usage"
+                ? gt`Collapse the last provider report`
+                : gt`Show when the provider last reported context usage`
             }
             selected={contextExpanded}
             expanded={contextExpanded}
@@ -70,11 +83,10 @@ export const ThreadComposerStatus = memo(function ThreadComposerStatus(props: {
               // oxlint-disable-next-line react/no-array-index-key -- the checklist is positional and step texts can repeat
               <Text key={`${index}:${step.step}`} className="text-xs text-foreground-muted">
                 {step.status === "inProgress"
-                  ? "Running"
+                  ? gt({ context: "task step status" })`Running: ${{ step: step.step }}`
                   : step.status === "completed"
-                    ? "Completed"
-                    : "Pending"}
-                : {step.step}
+                    ? gt({ context: "task step status" })`Completed: ${{ step: step.step }}`
+                    : gt({ context: "task step status" })`Pending: ${{ step: step.step }}`}
                 {step.durationMs === undefined ? "" : ` · ${formatDuration(step.durationMs)}`}
               </Text>
             ))}
@@ -84,11 +96,12 @@ export const ThreadComposerStatus = memo(function ThreadComposerStatus(props: {
       {usage !== null && contextExpanded ? (
         <View className="px-2 pb-2">
           <Text className="text-xs text-foreground-muted">
-            {props.connected ? "Last provider report" : "Disconnected · last provider report"}:{" "}
-            {reportedAt}
+            {props.connected
+              ? gt`Last provider report: ${{ reportedAt }}`
+              : gt`Disconnected · last provider report: ${{ reportedAt }}`}
           </Text>
           {usage.maxTokens === null ? (
-            <Text className="text-xs text-foreground-muted">Context limit unavailable.</Text>
+            <Text className="text-xs text-foreground-muted">{gt`Context limit unavailable.`}</Text>
           ) : null}
         </View>
       ) : null}
