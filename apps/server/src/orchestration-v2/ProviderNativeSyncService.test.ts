@@ -1,33 +1,37 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
+  EventId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   ProviderSessionId,
+  ProviderThreadId,
   ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Ref from "effect/Ref";
+import * as DateTime from "effect/DateTime";
+import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
-import type {
-  ProviderAdapterV2SessionRuntime,
-  ProviderAdapterV2Shape,
+import {
+  ProviderAdapterProtocolError,
+  type ProviderAdapterV2Shape,
 } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderNativeSyncService from "./ProviderNativeSyncService.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
-import * as RuntimePolicy from "./RuntimePolicy.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 
@@ -118,10 +122,20 @@ const modelSelection = { instanceId, model: "gpt-5.1-codex" };
   );
 }
 
-const nativeThreadId = "native-thread-1";
 const providerSessionId = ProviderSessionId.make("provider-session:native-sync");
+// One thread per session, so detaching the thread releases the session and `isLive` shows it.
+const singleThreadCapabilities = {
+  ...CodexProviderCapabilitiesV2,
+  sessions: {
+    ...CodexProviderCapabilitiesV2.sessions,
+    supportsMultipleProviderThreadsPerSession: false,
+  },
+};
 
-/** Runs one sync against fakes and returns what the provider was asked to do. */
+/**
+ * Runs one sync through the real projection, session manager and registry, with a provider
+ * that records what it was asked to do. `liveAfter` says whether the session is still attached.
+ */
 const runSync = (input: {
   readonly aspects: ReadonlyArray<"title" | "archive">;
   readonly title?: string;
@@ -129,132 +143,210 @@ const runSync = (input: {
   readonly live?: boolean;
   readonly controls?: ProviderAdapterV2Shape["nativeThreadControls"];
   readonly failProvider?: boolean;
-}) =>
-  Effect.gen(function* () {
-    const calls = yield* Ref.make<ReadonlyArray<string>>([]);
-    const record = (call: string) => Ref.update(calls, (existing) => [...existing, call]);
-    const fail = input.failProvider === true;
-    const runtime = {
-      setThreadTitle: ({ title }: { readonly title: string }) =>
-        record(`title:${title}`).pipe(
-          Effect.andThen(fail ? Effect.fail("provider refused" as never) : Effect.void),
-        ),
-      setThreadArchived: ({ archived }: { readonly archived: boolean }) =>
-        record(`archived:${archived}`).pipe(
-          Effect.andThen(fail ? Effect.fail("provider refused" as never) : Effect.void),
-        ),
-    } as unknown as ProviderAdapterV2SessionRuntime;
-    const providerThreadId = "provider-thread:native-sync";
-    const projection = {
-      thread: {
-        deletedAt: null,
-        title: input.title ?? "Fix the login bug",
-        settledOverride: input.settled === true ? "settled" : null,
-        archivedAt: null,
-        activeProviderThreadId: providerThreadId,
-        modelSelection,
-      },
-      providerThreads: [
-        {
-          id: providerThreadId,
-          providerInstanceId: instanceId,
-          providerSessionId,
-          nativeThreadRef: { driver, nativeId: nativeThreadId, strength: "strong" },
-          nativeMetadata: null,
-        },
-      ],
-      providerSessions: [],
-    };
-    const layer = ProviderNativeSyncService.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          Layer.mock(ProjectionStore.ProjectionStoreV2)({
-            getThreadRecords: () => Effect.succeed(projection as never),
-          }),
-          Layer.mock(ProviderAdapterRegistry.ProviderAdapterRegistryV2)({
-            get: () =>
-              Effect.succeed({
-                nativeThreadControls: input.controls ?? { title: true, archive: true },
-              } as ProviderAdapterV2Shape),
-          }),
-          Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
-            get: () => Effect.succeed(input.live === true ? Option.some(runtime) : Option.none()),
-            open: () => record("open").pipe(Effect.as(runtime)),
-            detach: () => record("detach"),
-          }),
-          Layer.mock(RuntimePolicy.RuntimePolicyV2)({
-            resolve: () => Effect.succeed({ cwd: "/work" } as never),
-          }),
-        ),
+}) => {
+  const calls: Array<string> = [];
+  const providerCall = (call: string) =>
+    Effect.sync(() => void calls.push(call)).pipe(
+      Effect.andThen(
+        input.failProvider === true
+          ? Effect.fail(
+              new ProviderAdapterProtocolError({
+                driver,
+                detail: "provider refused",
+                payload: call,
+              }),
+            )
+          : Effect.void,
       ),
     );
+  const unused = () => Effect.die("unused in native sync");
+  const adapter: ProviderAdapterV2Shape = {
+    instanceId,
+    driver,
+    nativeThreadControls: input.controls ?? { title: true, archive: true },
+    getCapabilities: () => Effect.succeed(singleThreadCapabilities),
+    planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
+    openSession: (session) =>
+      Effect.gen(function* () {
+        calls.push("open");
+        const now = yield* DateTime.now;
+        return {
+          instanceId,
+          driver,
+          providerSessionId: session.providerSessionId,
+          providerSession: {
+            id: session.providerSessionId,
+            driver,
+            providerInstanceId: instanceId,
+            status: "ready",
+            cwd: session.runtimePolicy.cwd ?? "/work",
+            model: session.modelSelection.model,
+            capabilities: singleThreadCapabilities,
+            createdAt: now,
+            updatedAt: now,
+            lastError: null,
+          },
+          events: Stream.never,
+          ensureThread: unused,
+          resumeThread: unused,
+          startTurn: unused,
+          steerTurn: unused,
+          interruptTurn: unused,
+          respondToRuntimeRequest: unused,
+          readThreadSnapshot: unused,
+          rollbackThread: unused,
+          forkThread: unused,
+          setThreadTitle: ({ title }) => providerCall(`title:${title}`),
+          setThreadArchived: ({ archived }) => providerCall(`archived:${archived}`),
+        };
+      }),
+  };
+  const layer = ProviderNativeSyncService.layer.pipe(
+    Layer.provideMerge(
+      ProviderReplayHarness.layerWithRegistry(
+        { name: "provider-native-sync" },
+        ProviderAdapterRegistry.layerFromAdapters([adapter]),
+        { runEffectWorker: false },
+      ),
+    ),
+  );
+  return Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const sink = yield* EventSink.EventSinkV2;
+    const sessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+    const now = yield* DateTime.now;
+    const worktreePath = yield* FileSystem.FileSystem.use((fs) =>
+      fs.makeTempDirectoryScoped({ prefix: "t3-native-sync-" }),
+    );
+    const threadId = ThreadId.make("thread:native-sync");
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create:native-sync"),
+      threadId,
+      projectId: ProjectId.make("project:native-sync"),
+      title: input.title ?? "Fix the login bug",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath,
+      createdBy: "user",
+      creationSource: "web",
+    });
+    if (input.settled === true) {
+      yield* orchestrator.dispatch({
+        type: "thread.settle",
+        commandId: CommandId.make("settle:native-sync"),
+        threadId,
+      });
+    }
+    yield* sink.write({
+      events: [
+        {
+          id: EventId.make("event:native-sync-provider-thread"),
+          type: "provider-thread.updated",
+          threadId,
+          driver,
+          providerInstanceId: instanceId,
+          occurredAt: now,
+          payload: {
+            id: ProviderThreadId.make("provider-thread:native-sync"),
+            driver,
+            providerInstanceId: instanceId,
+            providerSessionId,
+            appThreadId: threadId,
+            ownerNodeId: null,
+            nativeThreadRef: { driver, nativeId: "native-thread-1", strength: "strong" },
+            nativeConversationHeadRef: null,
+            status: "idle",
+            firstRunOrdinal: null,
+            lastRunOrdinal: null,
+            handoffIds: [],
+            forkedFrom: null,
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+      ],
+    });
+    if (input.live === true) {
+      yield* sessions.open({
+        threadId,
+        providerSessionId,
+        modelSelection,
+        runtimePolicy: {
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          cwd: worktreePath,
+        },
+      });
+      calls.length = 0;
+    }
+
     yield* ProviderNativeSyncService.ProviderNativeSyncService.use((service) =>
-      service.sync({ threadId: ThreadId.make("thread:native-sync"), aspects: input.aspects }),
-    ).pipe(Effect.provide(layer));
-    return yield* Ref.get(calls);
-  });
+      service.sync({ threadId, aspects: input.aspects }),
+    );
+    return { calls, liveAfter: yield* sessions.isLive(providerSessionId) };
+  }).pipe(Effect.scoped, Effect.provide(Layer.merge(layer, NodeServices.layer)));
+};
 
 it.effect("names the provider thread through a live session without opening another", () =>
   Effect.gen(function* () {
-    assert.deepEqual(yield* runSync({ aspects: ["title"], live: true }), [
-      "title:Fix the login bug",
-    ]);
+    assert.deepStrictEqual(yield* runSync({ aspects: ["title"], live: true }), {
+      calls: ["title:Fix the login bug"],
+      liveAfter: true,
+    });
   }),
 );
 
 it.effect("does not push the placeholder title", () =>
   Effect.gen(function* () {
-    assert.deepEqual(yield* runSync({ aspects: ["title"], live: true, title: "New thread" }), []);
+    const { calls } = yield* runSync({ aspects: ["title"], live: true, title: "New thread" });
+    assert.deepStrictEqual(calls, []);
   }),
 );
 
-it.effect("archives a settled thread with no live session, then lets the session go", () =>
+it.effect("archives or restores with no live session, then lets the session go", () =>
   Effect.gen(function* () {
-    assert.deepEqual(yield* runSync({ aspects: ["archive"], settled: true }), [
-      "open",
-      "archived:true",
-      "detach",
-    ]);
-  }),
-);
-
-it.effect("restores the provider thread when the thread is no longer settled", () =>
-  Effect.gen(function* () {
-    assert.deepEqual(yield* runSync({ aspects: ["archive"], settled: false }), [
-      "open",
-      "archived:false",
-      "detach",
-    ]);
+    assert.deepStrictEqual(yield* runSync({ aspects: ["archive"], settled: true }), {
+      calls: ["open", "archived:true"],
+      liveAfter: false,
+    });
+    assert.deepStrictEqual(yield* runSync({ aspects: ["archive"], settled: false }), {
+      calls: ["open", "archived:false"],
+      liveAfter: false,
+    });
   }),
 );
 
 it.effect("leaves a live session attached after archiving", () =>
   Effect.gen(function* () {
-    assert.deepEqual(yield* runSync({ aspects: ["archive"], settled: true, live: true }), [
-      "archived:true",
-    ]);
+    assert.deepStrictEqual(yield* runSync({ aspects: ["archive"], settled: true, live: true }), {
+      calls: ["archived:true"],
+      liveAfter: true,
+    });
   }),
 );
 
 it.effect("never opens a session for a driver without the control", () =>
   Effect.gen(function* () {
-    assert.deepEqual(
-      yield* runSync({ aspects: ["title", "archive"], settled: true, controls: {} }),
-      [],
-    );
+    const none = yield* runSync({ aspects: ["title", "archive"], settled: true, controls: {} });
+    assert.deepStrictEqual(none.calls, []);
     // Only the supported half runs.
-    assert.deepEqual(
-      yield* runSync({ aspects: ["title", "archive"], settled: true, controls: { title: true } }),
-      ["open", "title:Fix the login bug", "detach"],
-    );
+    const titleOnly = yield* runSync({
+      aspects: ["title", "archive"],
+      settled: true,
+      controls: { title: true },
+    });
+    assert.deepStrictEqual(titleOnly.calls, ["open", "title:Fix the login bug"]);
   }),
 );
 
 it.effect("swallows a provider failure and still releases the session it opened", () =>
   Effect.gen(function* () {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       yield* runSync({ aspects: ["title", "archive"], settled: true, failProvider: true }),
-      ["open", "title:Fix the login bug", "archived:true", "detach"],
+      { calls: ["open", "title:Fix the login bug", "archived:true"], liveAfter: false },
     );
   }),
 );

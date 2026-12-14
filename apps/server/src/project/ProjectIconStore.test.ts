@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- seeds real attachment files and symlinked data dirs.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

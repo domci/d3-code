@@ -183,39 +183,6 @@ export function PullRequestCheckoutMenu({
   );
 }
 
-export function PullRequestResolveConflictsButton({
-  handoff,
-  unavailable,
-  onResolve,
-}: {
-  handoff: string | null;
-  unavailable: boolean;
-  onResolve: () => void;
-}) {
-  const gt = useGT();
-  return (
-    <SharedTooltipTrigger
-      render={
-        <span className="inline-flex shrink-0">
-          <Button
-            size="xs"
-            variant="destructive-outline"
-            disabled={handoff !== null || unavailable}
-            onClick={onResolve}
-            aria-label={handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts`}
-          >
-            <PullRequestGlyph.conflicting aria-hidden className="size-3.5" />
-            <span className="@max-[30rem]/pr-header:hidden">
-              {handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts`}
-            </span>
-          </Button>
-        </span>
-      }
-      label={handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts`}
-    />
-  );
-}
-
 /** The header's one prominent control, which depends on where the pull request stands. */
 export function PullRequestPrimaryAction({
   pullRequestKey,

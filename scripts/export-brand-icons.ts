@@ -89,12 +89,10 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
         outputs.set(`${variant.prefix}-ios-1024.png`, ios);
         outputs.set(`${variant.prefix}-macos-1024.png`, macos);
         outputs.set(`${variant.prefix}-universal-1024.png`, ios);
-        const sizes = await Promise.all(
-          WINDOWS_ICON_SIZES.map(async (size) => ({
-            size,
-            contents: await sharp(ios).resize(size, size).png().toBuffer(),
-          })),
-        );
+        const sizes = [];
+        for (const size of WINDOWS_ICON_SIZES) {
+          sizes.push({ size, contents: await sharp(ios).resize(size, size).png().toBuffer() });
+        }
         const webPrefix = variant.label === "production" ? "assets/prod/d3" : variant.prefix;
         outputs.set(`${webPrefix}-windows.ico`, encodePngIco(sizes));
         outputs.set(

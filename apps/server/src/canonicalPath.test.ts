@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - builds real symlinked directories.
+// oxlint-disable effecttsgo/node-builtin-import -- builds real symlinked directories.
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

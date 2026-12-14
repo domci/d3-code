@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - identity of a location must follow symlinks.
+// oxlint-disable effecttsgo/node-builtin-import -- identity of a location must follow symlinks.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
