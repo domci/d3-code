@@ -185,6 +185,7 @@ interface ClaudeHarnessOptions {
   readonly resolveSettings?: typeof ClaudeSdk.resolveSettings;
   readonly fileSystem?: FileSystem.FileSystem;
   readonly query?: FakeClaudeQueryOptions;
+  readonly renameSession?: ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerShape["renameSession"];
   readonly threadId?: ThreadId;
   readonly title?: string;
   readonly modelSelection?: ModelSelection;
@@ -235,7 +236,10 @@ const makeClaudeHarness = Effect.fn("ClaudeAdapterV2.test.makeHarness")(function
     path,
     random,
     idAllocator,
-    queryRunner: fake.runner,
+    queryRunner:
+      options.renameSession === undefined
+        ? fake.runner
+        : { ...fake.runner, renameSession: options.renameSession },
     resolveSettings: options.resolveSettings ?? NOOP_RESOLVE_SETTINGS,
     ...(options.modelCatalog === undefined ? {} : { modelCatalog: options.modelCatalog }),
     ...(options.routeModelCatalog === undefined
@@ -447,6 +451,22 @@ const makeMcpSession = (
 });
 
 describe("ClaudeAdapterV2 query policy, launch args, MCP config & redaction", () => {
+  it.effect("titles the Claude session by its native id and offers no archive", () =>
+    Effect.gen(function* () {
+      const renamed: Array<{ sessionId: string; title: string }> = [];
+      const { adapter, runtime, providerThread } = yield* makeClaudeHarness({
+        renameSession: (input) => Effect.sync(() => void renamed.push(input)),
+      });
+
+      yield* runtime.setThreadTitle!({ providerThread, title: "Fix the login bug" });
+
+      assert.deepStrictEqual(renamed, [{ sessionId: NATIVE_SESSION, title: "Fix the login bug" }]);
+      // Claude Code has no archive; settling must not pretend otherwise.
+      assert.deepStrictEqual(adapter.nativeThreadControls, { title: true });
+      assert.isUndefined(runtime.setThreadArchived);
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   it.each([
     {
       name: "an interrupted reply",

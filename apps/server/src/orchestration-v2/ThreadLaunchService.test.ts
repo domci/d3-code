@@ -698,6 +698,43 @@ it.live("a plain worktree checkout skips project setup scripts for links below f
   }),
 );
 
+it.live("reruns the project's setup script in an existing thread's worktree on request", () =>
+  withGitRepo("launch-rerun-setup-", ({ repo }) => {
+    const fixture = makeLaunchFixture({ workspaceRoot: repo });
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const launched = yield* launches.launch(
+        launchInput({
+          command: "command:launch:rerun-setup",
+          thread: "thread:launch:rerun-setup",
+          message: "Build the feature",
+          workspace: { type: "worktree", baseRef: "main", branch: "feature/rerun-setup" },
+        }),
+      );
+      const { thread } = yield* preparationSettled(launched.threadId);
+      assert.isNotNull(thread.worktreePath);
+      const before = fixture.setupCalls.length;
+
+      yield* launches.runWorktreeSetup({ threadId: launched.threadId });
+      assert.deepStrictEqual(
+        fixture.setupCalls
+          .slice(before)
+          .map(({ threadId, worktreePath }) => ({ threadId, worktreePath })),
+        [{ threadId: launched.threadId, worktreePath: thread.worktreePath! }],
+      );
+
+      const plain = yield* launches.launch(
+        launchInput({ command: "command:launch:rerun-setup-root", message: "No worktree" }),
+      );
+      const failed = yield* launches
+        .runWorktreeSetup({ threadId: plain.threadId })
+        .pipe(Effect.flip);
+      assert.equal(failed._tag, "ThreadRunWorktreeSetupError");
+      assert.lengthOf(fixture.setupCalls, before + 1);
+    }).pipe(Effect.provide(fixture.layer));
+  }),
+);
+
 it.live(
   "cancels tracked worktree setup before provider work is released and cleans up the worktree",
   () =>

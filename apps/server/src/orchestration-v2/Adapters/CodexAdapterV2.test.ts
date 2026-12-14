@@ -720,6 +720,27 @@ const openCodexHarness = Effect.fn("CodexAdapterV2.test.openCodexHarness")(funct
 });
 
 describe("CodexAdapterV2 session lifecycle & initialize", () => {
+  it.effect("names, archives and restores the native thread without a turn", () =>
+    Effect.gen(function* () {
+      const { harness, thread, controller } = yield* openCodexHarness({
+        scenario: "native-controls",
+      });
+      const providerThread = thread.currentProviderThread();
+      const threadId = providerThread.nativeThreadRef?.nativeId;
+      const before = controller.requests().length;
+
+      yield* harness.session.setThreadTitle!({ providerThread, title: "Fix the login bug" });
+      yield* harness.session.setThreadArchived!({ providerThread, archived: true });
+      yield* harness.session.setThreadArchived!({ providerThread, archived: false });
+
+      assert.deepStrictEqual(controller.requests().slice(before), [
+        { method: "thread/name/set", params: { threadId, name: "Fix the login bug" } },
+        { method: "thread/archive", params: { threadId } },
+        { method: "thread/unarchive", params: { threadId } },
+      ]);
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   it.effect("retires the shared session when the idle app-server process exits", () =>
     Effect.gen(function* () {
       const { harness, thread, controller } = yield* openCodexHarness({

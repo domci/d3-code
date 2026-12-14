@@ -7,6 +7,7 @@ import {
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import type { MergeCommitChecks } from "@t3tools/source-control-core/server/mergeCommitChecks";
 
 import type * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadSettlementService from "./ThreadSettlementService.ts";
@@ -320,6 +321,62 @@ describe("resolveAutoSettlementAt", () => {
         autoSettleOnMerge: false,
       }),
     ).toEqual(shell().createdAt);
+  });
+
+  describe("post-merge checks", () => {
+    const GRACE_MIN = ThreadSettlementService.POST_MERGE_CHECKS_GRACE_MS / 60_000;
+    const CAP_MIN = ThreadSettlementService.POST_MERGE_CHECKS_MAX_WAIT_MS / 60_000;
+    const idleThread = shell({
+      latestUserMessageAt: at(-3 * DAY_MS),
+      latestRunCompletedAt: at(-2 * DAY_MS),
+    });
+    const settle = (input: {
+      readonly pullRequest: { state: "merged" | "closed"; minutesAgo: number };
+      readonly checks?: MergeCommitChecks | null | undefined;
+      readonly autoSettleAfterDays?: number;
+    }) => {
+      const atIso = DateTime.formatIso(at(-input.pullRequest.minutesAgo * 60_000));
+      return ThreadSettlementService.resolveAutoSettlementAt({
+        thread: idleThread,
+        pullRequest:
+          input.pullRequest.state === "merged"
+            ? { state: "merged", mergedAt: atIso }
+            : { state: "closed", closedAt: atIso },
+        nowMs: NOW_MS,
+        autoSettleAfterDays: input.autoSettleAfterDays ?? null,
+        autoSettleOnMerge: true,
+        ...(input.checks === undefined ? {} : { postMergeChecks: input.checks }),
+      });
+    };
+
+    it.each([
+      ["unread checks", 1, undefined, true],
+      ["no host checks", 1, null, true],
+      ["passed checks", 1, { state: "passed" }, true],
+      ["no checks inside the grace period", GRACE_MIN - 1, { state: "none" }, false],
+      ["no checks after the grace period", GRACE_MIN, { state: "none" }, true],
+      ["pending checks", 10, { state: "pending" }, false],
+      ["failed checks", CAP_MIN - 1, { state: "failed" }, false],
+      ["failed checks past the cap", CAP_MIN, { state: "failed" }, true],
+    ] as const)("a merge with %s settles: %s", (_label, minutesAgo, checks, settles) => {
+      expect(settle({ pullRequest: { state: "merged", minutesAgo }, checks }) !== null).toBe(
+        settles,
+      );
+    });
+
+    it("holds only the merge rule, never a closed pull request or inactivity", () => {
+      const failed = { state: "failed" } as const;
+      expect(settle({ pullRequest: { state: "closed", minutesAgo: 1 }, checks: failed })).not.toBe(
+        null,
+      );
+      expect(
+        settle({
+          pullRequest: { state: "merged", minutesAgo: 10 },
+          checks: failed,
+          autoSettleAfterDays: 1,
+        }),
+      ).toEqual(at(-2 * DAY_MS));
+    });
   });
 });
 
