@@ -9014,9 +9014,6 @@
   "80d6f348b2263cd0": "Inställningen sparades i vissa miljöer",
   "e75521c17d51ef09": ["Sparat på ", ["environments"], "."],
   "5ddd22b70b76ed3e": "Öppna i sidopanelen",
-  "4cbfe1c84a8b305d": "Select a base branch for the new worktree",
-  "335860d705e80719": "Could not create the shared worktree",
-  "85ed4592aa682055": ["Could not start ", ["title"]],
   "8d739f39efade9eb": ["Kunde inte kopiera. Skriv ", ["command"], " i stället."],
   "5d3ec9d6b326fe06": "Kunde inte starta felsökningen",
   "39c2d2c7b54388eb": [
@@ -9594,93 +9591,9 @@
   "984c25ffcae69300": "Lägg till backend",
   "08570ee0982df89d": "Parkopplar...",
   "3bbae7c96b6cbfc3": "Öppna app",
-  "40c306c1398a9180": "Project checkout",
-  "03f2e273662b934c": "New worktree per thread",
-  "a2486d589adb9a20": "One shared worktree per repository",
-  "d36022004629641a": "Open as draft",
-  "0c4ac35a75344cde": "Start",
-  "587535976a3ccade": "No model available in this environment.",
-  "3e29b0db5a0f7279": "Cannot move the card here",
-  "8542ff7945e147e4": [["repository"], "'s project has no such status."],
-  "8491e69860a2cf03": "Could not move the card",
-  "a186418f38e72550": ["Could not close ", ["title"]],
-  "20b14a3628793e5b": ["Could not reopen ", ["title"]],
-  "22265de59e436cfa": "Could not open a new thread",
-  "b7a9ad2f434fdd66": "Board selection",
-  "b7e516bfb83821e4": "Move to",
-  "b89909ecf2b69d25": "Choose status",
-  "3e0420442a3b9289": ["Close issues (", ["count"], ")"],
-  "0a2a4a64507b6c51": ["Reopen issues (", ["count"], ")"],
-  "4072dc21fac2756a": "Start threads",
-  "9271f6464e102e5a": "Start thread",
-  "7b124a8aa43149a1": ["Start threads for ", ["count"], " cards"],
-  "4ec9cfbb760134b2": "One thread for all cards",
-  "a1015f8eb54d498f": "One thread per card",
-  "a14cd05459c6a7aa": "Board breadcrumb",
-  "c16428509d6110d8": "Search cards",
-  "304865189847fb0d": "Search cards by number, title, repository, label, assignee or text",
-  "7396d44bd1e6a2d7": "Clear search",
-  "74a0ecbea1bbb941": "Label",
-  "b6d5f10b268ac6b6": "All labels",
   "72676bb6ee0259c2": "Status",
-  "b285df1c5b869e94": "All",
   "0b5fd614f5e2d41c": "Öppet",
   "aafd11c2573b140b": "Stängt",
-  "4ca6604763ab9ec4": "Assignee",
-  "912f90683037b440": "All assignees",
-  "a624afcf13c52e4d": "Refresh board",
-  "fa6d89b87e01d217": "GitHub Projects access is missing",
-  "fffadb429d1ee5e6": "Could not load some boards",
-  "f552570b486e1246": ["Select all in ", ["column"]],
-  "dd0e66edfc365dd3": ["Select ", ["title"]],
-  "ee15f8c72b92f326": "Loading projects…",
-  "272606b1f7dc59aa": "No GitHub repository",
-  "a14dbb7cb2b54e2b": "Add a project whose repository is hosted on GitHub to see its board.",
-  "6265da629348a039": "Loading boards…",
-  "d734c94d30f644a5": "No GitHub Project is linked to any of your repositories.",
-  "bc882bfbeae29a14": "Link a project to a repository on GitHub to see it here.",
-  "0a145a014f190afd": "Select all visible",
-  "9f4c884dc3743c2f": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " selected"
-  ],
-  "89d35f96068fbc93": "Clear selection",
-  "cf28b9ff97f5cb83": [
-    "Showing the first 1,000 items of ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "'s project."
-  ],
-  "008587a47b19b08c": "Choose the model, thinking level and workspace. Start runs the threads now; a draft opens them for review first.",
-  "f1f55521bea76543": "Board",
-  "198854704b06d8b2": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "found"
-  ],
-  "4f113bb0bc732b3d": "Clear",
-  "06130c59e32d7997": [
-    "Repositories (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "/",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    ")"
-  ],
-  "da07e03c24275137": "Your GitHub token cannot read Projects. Run this, then refresh:",
   "ff6c392262a3629b": "Start thread",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
@@ -21938,7 +21851,6 @@
   "5d79960ab601b701": "Välj kortkommando",
   "dc61b1d8d0d50db5": "Switch to dark mode",
   "79a8c9aacb5e5204": "Switch to light mode",
-  "8bd7c4a230951341": "Board",
   "141076390f7aca5a": "Could not update folder",
   "50feb45961cf155f": "Rename folder",
   "b746ff89419e03ef": "New folder",

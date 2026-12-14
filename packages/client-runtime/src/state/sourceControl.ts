@@ -1,4 +1,4 @@
-import { ProjectBoardResult, WS_METHODS } from "@t3tools/contracts";
+import { WS_METHODS } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import {
@@ -9,7 +9,6 @@ import {
 } from "./runtime.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import * as Persistence from "../platform/persistence.ts";
-import { persistQuery } from "./queryPersistence.ts";
 import { vcsCommandConcurrency, vcsCommandScheduler } from "./vcsCommandScheduler.ts";
 import { invalidateCachedVcsRefs } from "./vcsRefInvalidation.ts";
 
@@ -42,31 +41,6 @@ export function createSourceControlEnvironmentAtoms<R, E>(
     repository: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:source-control:repository",
       tag: WS_METHODS.sourceControlLookupRepository,
-    }),
-    projectBoard: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:source-control:project-board",
-      // A board takes up to ten sequential GitHub pages to read: show the last one at once and
-      // refresh behind it.
-      persistence: persistQuery(ProjectBoardResult),
-      tag: WS_METHODS.sourceControlGetProjectBoard,
-    }),
-    moveProjectBoardItem: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:source-control:move-project-board-item",
-      tag: WS_METHODS.sourceControlMoveProjectBoardItem,
-      // A card dropped twice in a row lands in the order it was dropped. Its own lane, not the
-      // clone commands' scheduler, so a move never waits behind a clone.
-      concurrency: {
-        mode: "serial",
-        key: ({ environmentId }) => environmentId,
-      },
-    }),
-    setProjectBoardIssueState: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:source-control:set-project-board-issue-state",
-      tag: WS_METHODS.sourceControlSetProjectBoardIssueState,
-      concurrency: {
-        mode: "serial",
-        key: ({ environmentId }) => environmentId,
-      },
     }),
     // Clone-backed project creation. The RPC returns once the project exists
     // and the clone runs in the background; `projectClones` carries progress.

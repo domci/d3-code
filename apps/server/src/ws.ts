@@ -320,7 +320,6 @@ import * as SourceControlDiscovery from "./sourceControl/SourceControlDiscovery.
 import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
 import * as TextGenerators from "./textGeneration/TextGenerators.ts";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
-import * as GitHubProjectBoard from "./sourceControl/GitHubProjectBoard.ts";
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import * as SourceControlBuiltInDrivers from "./sourceControl/builtInDrivers.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
@@ -2234,7 +2233,6 @@ export const layerWsRpc = (
       const textGenerators = yield* TextGenerators.TextGenerators;
       const sourceControlRepositories =
         yield* SourceControlRepositoryService.SourceControlRepositoryService;
-      const gitHubProjectBoard = yield* GitHubProjectBoard.GitHubProjectBoard;
       const sourceControlSignIn = yield* SourceControlSignIn.SourceControlSignIn;
       const withPullRequestViewer = pullRequests.withRoutingCredential;
       // The panel's reads for a pull request the user opened go out during a rate-limit pause.
@@ -3944,12 +3942,6 @@ export const layerWsRpc = (
           withPullRequestViewer(input, pullRequests.setLabels(input)),
         [WS_METHODS.sourceControlLookupRepository]: (input) =>
           sourceControlRepositories.lookupRepository(input),
-        [WS_METHODS.sourceControlGetProjectBoard]: (input) =>
-          gitHubProjectBoard.getProjectBoard(input),
-        [WS_METHODS.sourceControlMoveProjectBoardItem]: (input) =>
-          gitHubProjectBoard.moveItem(input),
-        [WS_METHODS.sourceControlSetProjectBoardIssueState]: (input) =>
-          gitHubProjectBoard.setIssueState(input),
         [WS_METHODS.sourceControlCloneRepository]: (input) =>
           sourceControlRepositories.cloneRepository(input),
         [WS_METHODS.sourceControlSignInStart]: (input) => sourceControlSignIn.start(input),

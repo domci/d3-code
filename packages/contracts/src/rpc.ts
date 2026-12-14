@@ -521,13 +521,6 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
-import {
-  MoveProjectBoardItemInput,
-  SetProjectBoardIssueStateInput,
-  ProjectBoardError,
-  ProjectBoardInput,
-  ProjectBoardResult,
-} from "./projectBoard.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -777,9 +770,6 @@ export const WS_METHODS = {
   sourceControlLookupRepository: "sourceControl.lookupRepository",
   sourceControlCloneRepository: "sourceControl.cloneRepository",
   sourceControlPublishRepository: "sourceControl.publishRepository",
-  sourceControlGetProjectBoard: "sourceControl.getProjectBoard",
-  sourceControlMoveProjectBoardItem: "sourceControl.moveProjectBoardItem",
-  sourceControlSetProjectBoardIssueState: "sourceControl.setProjectBoardIssueState",
   sourceControlSignInStart: "sourceControl.signInStart",
   sourceControlSignInWait: "sourceControl.signInWait",
   sourceControlSignInCancel: "sourceControl.signInCancel",
@@ -1704,35 +1694,11 @@ const WsSourceControlLookupRepositoryRpc = Rpc.make(WS_METHODS.sourceControlLook
   error: Schema.Union([SourceControlRepositoryError, EnvironmentAuthorizationError]),
 });
 
-const WsSourceControlGetProjectBoardRpc = Rpc.make(WS_METHODS.sourceControlGetProjectBoard, {
-  payload: ProjectBoardInput,
-  success: ProjectBoardResult,
-  error: Schema.Union([ProjectBoardError, EnvironmentAuthorizationError]),
-});
-
-const WsSourceControlMoveProjectBoardItemRpc = Rpc.make(
-  WS_METHODS.sourceControlMoveProjectBoardItem,
-  {
-    payload: MoveProjectBoardItemInput,
-    success: Schema.Void,
-    error: Schema.Union([ProjectBoardError, EnvironmentAuthorizationError]),
-  },
-);
-
 const WsSourceControlCloneRepositoryRpc = Rpc.make(WS_METHODS.sourceControlCloneRepository, {
   payload: SourceControlCloneRepositoryInput,
   success: SourceControlCloneRepositoryResult,
   error: Schema.Union([SourceControlRepositoryError, EnvironmentAuthorizationError]),
 });
-
-const WsSourceControlSetProjectBoardIssueStateRpc = Rpc.make(
-  WS_METHODS.sourceControlSetProjectBoardIssueState,
-  {
-    payload: SetProjectBoardIssueStateInput,
-    success: Schema.Void,
-    error: Schema.Union([ProjectBoardError, EnvironmentAuthorizationError]),
-  },
-);
 
 // Starts a device-flow sign-in the server finishes on its own, so a client can leave meanwhile.
 const WsSourceControlSignInStartRpc = Rpc.make(WS_METHODS.sourceControlSignInStart, {
@@ -2898,9 +2864,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsPullRequestsLabelCandidatesRpc,
   WsPullRequestsSetLabelsRpc,
   WsSourceControlLookupRepositoryRpc,
-  WsSourceControlGetProjectBoardRpc,
-  WsSourceControlMoveProjectBoardItemRpc,
-  WsSourceControlSetProjectBoardIssueStateRpc,
   WsSourceControlCloneRepositoryRpc,
   WsSourceControlPublishRepositoryRpc,
   WsSourceControlSignInStartRpc,

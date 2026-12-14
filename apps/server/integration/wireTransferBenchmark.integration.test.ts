@@ -192,7 +192,6 @@ import * as ServerLifecycleEvents from "../src/serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "../src/serverRuntimeStartup.ts";
 import * as ServerSettings from "../src/serverSettings.ts";
 import * as BuiltInDrivers from "../src/sourceControl/builtInDrivers.ts";
-import * as GitHubProjectBoard from "../src/sourceControl/GitHubProjectBoard.ts";
 import * as SourceControlDiscovery from "../src/sourceControl/SourceControlDiscovery.ts";
 import * as SourceControlRepositoryService from "../src/sourceControl/SourceControlRepositoryService.ts";
 import * as SourceControlSignIn from "../src/sourceControl/SourceControlSignIn.ts";
@@ -1440,7 +1439,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         layerEnrichment,
         Layer.succeed(TerminalManager.TerminalManager, terminalManager),
         Layer.mock(Orchestrator.OrchestratorV2)({}),
-        Layer.mock(GitHubProjectBoard.GitHubProjectBoard)({}),
         Layer.mock(PullRequestService.PullRequestService)({
           diff: () => Effect.succeed(prDiffFixture),
         }),

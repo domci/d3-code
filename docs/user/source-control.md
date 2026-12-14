@@ -21,12 +21,6 @@ Install Git and authenticate on the machine running your D3 Code server (for rem
 
 > Note: With several `gt` servers and no `fj` login, `owner/repo` and newly published repositories go to `gt`'s default server (`gt config set default_host https://your-server`). With several `gt` accounts on one server, pick one with `gt auth switch <user> --host https://your-server`. If an SSH remote uses a different host name than the server's web address, run `gt config set ssh_host <ssh-host> --host https://your-server`.
 
-## GitHub board
-
-Open **Board** in the sidebar to work with GitHub Projects linked to your repositories. Select cards to move them together by dragging a selected card to another status, or use **Move to**. You can also close or reopen selected issues. Failed actions leave their cards selected for retry.
-
-**Start thread** (or **Start threads** for a selection) asks for a model, thinking level, and workspace, with one setup per environment. **Start** runs the threads right away; **Open as draft** opens them for review first. With several cards, choose one thread for all of them or one per card. For one thread per card, the **Workspace** choice also offers one worktree shared by all threads of a repository. A shared worktree starts from the local base branch, or from `origin/<branch>` as last fetched when starting from origin is on.
-
 ## Start, clone, or publish a project
 
 - **New project**: Run **New project** from the command palette (`Cmd/Ctrl+K`) or **Add Project** to initialize a new Git repo in `~/.d3/projects/<slug>` with a README, icon, and first commit (optionally creating a private GitHub repo).

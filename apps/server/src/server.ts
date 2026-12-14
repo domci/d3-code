@@ -97,8 +97,6 @@ import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRe
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
-import * as GitHubRest from "@t3tools/source-control-github/server/GitHubRest";
-import * as GitHubProjectBoard from "./sourceControl/GitHubProjectBoard.ts";
 import * as SourceControlBuiltInDrivers from "./sourceControl/builtInDrivers.ts";
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import { sourceControlDefinitions } from "./sourceControl/sourceControlDefinitions.ts";
@@ -534,13 +532,6 @@ const layerSourceControlRepositoryService = SourceControlRepositoryService.layer
   Layer.provideMerge(layerSourceControlProviderRegistry),
 );
 
-const layerGitHubProjectBoard = GitHubProjectBoard.layer.pipe(
-  // The GitHub driver now builds its request policy privately, so the board gets its own.
-  Layer.provide(GitHubRest.layerWithDependencies),
-  Layer.provide(layerSourceControlProviderRegistry),
-  Layer.provide(layerRepositoryIdentityResolver),
-);
-
 const layerProjectCloneTracker = ProjectCloneTracker.layer.pipe(
   Layer.provide(layerSourceControlRepositoryService),
 );
@@ -563,7 +554,6 @@ const layerVcs = Layer.empty.pipe(
   Layer.provideMerge(layerGitWorkflow),
   Layer.provideMerge(layerReview),
   Layer.provideMerge(layerSourceControlRepositoryService),
-  Layer.provideMerge(layerGitHubProjectBoard),
   Layer.provideMerge(
     SourceControlSignIn.layer.pipe(Layer.provide(layerSourceControlProviderRegistry)),
   ),

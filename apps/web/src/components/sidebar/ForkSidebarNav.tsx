@@ -1,11 +1,4 @@
-import {
-  ChartNoAxesColumnIcon,
-  CodeXmlIcon,
-  KanbanIcon,
-  MoonIcon,
-  SettingsIcon,
-  SunIcon,
-} from "lucide-react";
+import { ChartNoAxesColumnIcon, CodeXmlIcon, MoonIcon, SettingsIcon, SunIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useGT } from "gt-react";
 import { memo } from "react";
@@ -104,7 +97,6 @@ export const ForkSidebarNav = memo(function ForkSidebarNav() {
   const isSettings = pathname.startsWith("/settings") || pathname.startsWith("/projects/");
   const isPullRequests = pathname === "/pull-requests";
   const isIssues = pathname === "/issues";
-  const isBoard = pathname === "/board";
   const isUsage = pathname === "/usage";
   const isCode = !isSidebarUtilityPage(pathname) && !isAppModalPage(pathname);
   const pullRequestsSupported = usePullRequestsSupported();
@@ -122,10 +114,6 @@ export const ForkSidebarNav = memo(function ForkSidebarNav() {
       to: "/pull-requests",
       search: readPullRequestListPreferences(),
     });
-  };
-  const handleBoardClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/board" });
   };
   const handleIssuesClick = () => {
     closeMobileSidebar();
@@ -168,12 +156,6 @@ export const ForkSidebarNav = memo(function ForkSidebarNav() {
           onClick={handleIssuesClick}
         />
       ) : null}
-      <ForkNavItem
-        icon={<KanbanIcon />}
-        label={gt`Board`}
-        active={isBoard}
-        onClick={handleBoardClick}
-      />
       {!hiddenEntries.includes("usage") ? (
         <ForkNavItem
           icon={<ChartNoAxesColumnIcon />}
