@@ -1991,4 +1991,38 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         )}`,
     },
   ],
+  [
+    "Write\nWriting\nWrote\nT3 feedback",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Writing D3 feedback",
+            completed: "Wrote D3 feedback",
+            failed: "Failed to write D3 feedback",
+            declined: "Declined to write D3 feedback",
+            stopped: "Stopped writing D3 feedback",
+            other: "Writing D3 feedback",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Search\nSearching\nSearched\nT3 tools",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Searching D3 tools",
+            completed: "Searched D3 tools",
+            failed: "Failed to search D3 tools",
+            declined: "Declined to search D3 tools",
+            stopped: "Stopped searching D3 tools",
+            other: "Searching D3 tools",
+          },
+        )}`,
+    },
+  ],
 ]);

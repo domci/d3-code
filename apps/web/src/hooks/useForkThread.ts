@@ -8,12 +8,11 @@ import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import * as Cause from "effect/Cause";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
-import { m } from "../i18n/messages";
 import { newThreadId, randomUUID } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { waitForThreadShell } from "../state/entities";
@@ -43,6 +42,7 @@ export interface ForkThreadInput {
  * and the thread action menu.
  */
 export function useForkThread() {
+  const m = useMessages();
   const navigate = useNavigate();
   const router = useRouter();
   const forkThread = useAtomCommand(threadEnvironment.forkFromRun, { reportFailure: false });

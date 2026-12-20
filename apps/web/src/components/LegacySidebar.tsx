@@ -39,7 +39,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import React, { Fragment, useEffect, useEffectEvent, memo, useRef, useState } from "react";
 import { cn } from "~/lib/utils";
-import { m } from "~/i18n/messages";
 import { useShallow } from "zustand/react/shallow";
 import {
   DndContext,
@@ -102,10 +101,7 @@ import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import {
   readEnvironmentServerConfigLoaded,
   readThreadShell,
-  useDelegatedUnderParent,
   useProjects,
-  useThreadShells,
-  useThreadShellsForProjectRefs,
   waitForProjectRemoval,
 } from "../state/entities";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -169,7 +165,6 @@ import {
   isDesktopUpdateButtonDisabled,
   resolveDesktopUpdateButtonAction,
   shouldShowArm64IntelBuildWarning,
-  shouldToastDesktopUpdateActionResult,
 } from "./desktopUpdate.logic";
 import { showDesktopUpdateDownloadedToast } from "./desktopUpdate.toast";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./ui/alert";
@@ -222,14 +217,17 @@ import {
   orderItemsByPreferredIds,
   SidebarChromeFooter,
   SidebarChromeHeader,
-  sortSidebarV2ProjectGroups,
+  sortLogicalProjectsByRanks,
+  useProjectSortRanks,
   useSidebarRowSubscriptionLease,
+  useThreadShells,
+  useThreadShellsForProjectRefs,
   useSnoozeWakeClock,
   useThreadJumpHintsVisible,
   type SidebarRouteReveal,
   type ThreadStatusPill,
 } from "./LegacySidebar.upstream";
-import { T, useMessages, Var } from "gt-react";
+import { type M, T, useMessages, Var } from "gt-react";
 import { snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -401,7 +399,7 @@ interface SidebarThreadRowProps {
   sortable?: SortableRowBinding;
 }
 
-function checkTaskPermission(environmentId: EnvironmentId): boolean {
+function checkTaskPermission(environmentId: EnvironmentId, m: M): boolean {
   if (readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return true;
   toastManager.add(
     stackedThreadToast({
@@ -1795,6 +1793,7 @@ function listOrderedProjectThreadKeys(input: {
 }
 
 const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjectItemProps) {
+  const m = useMessages();
   const {
     project,
     isThreadListExpanded,
@@ -2064,7 +2063,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
   };
 
   const openProjectRenameDialog = (member: SidebarProjectGroupMember) => {
-    if (!checkTaskPermission(member.environmentId)) return;
+    if (!checkTaskPermission(member.environmentId, m)) return;
     setProjectRenameTarget(member);
     setProjectRenameTitle(member.title);
   };
@@ -2109,7 +2108,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
   };
 
   const handleRemoveProject = async (member: SidebarProjectGroupMember) => {
-    if (!checkTaskPermission(member.environmentId)) return;
+    if (!checkTaskPermission(member.environmentId, m)) return;
     const api = readLocalApi();
     if (!api) {
       return;
@@ -2132,7 +2131,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
                 await new Promise<void>((resolve) => {
                   window.setTimeout(resolve, 180);
                 });
-                if (!checkTaskPermission(member.environmentId)) return;
+                if (!checkTaskPermission(member.environmentId, m)) return;
 
                 const latestProjectThreads = Array.from(readSidebarThreadByKey().values()).filter(
                   (thread) =>
@@ -2367,7 +2366,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
     });
   };
   const handleThreadFileDrop = async (threadRef: ScopedThreadRef, files: File[]) => {
-    const dropId = queuePendingFileDrop({ threadRef, files });
+    const dropId = queuePendingFileDrop({ target: threadRef, files });
     const targetPathname = router.buildLocation({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(threadRef),
@@ -2467,7 +2466,9 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
 
     if (
       (clicked === "archive" || clicked === "delete") &&
-      !selectedThreadEntries.every(({ threadRef }) => checkTaskPermission(threadRef.environmentId))
+      !selectedThreadEntries.every(({ threadRef }) =>
+        checkTaskPermission(threadRef.environmentId, m),
+      )
     ) {
       return;
     }
@@ -2481,7 +2482,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
       }
       if (
         !selectedThreadEntries.every(({ threadRef }) =>
-          checkTaskPermission(threadRef.environmentId),
+          checkTaskPermission(threadRef.environmentId, m),
         )
       ) {
         return;
@@ -2533,7 +2534,9 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
       if (!confirmed) return;
     }
     if (
-      !selectedThreadEntries.every(({ threadRef }) => checkTaskPermission(threadRef.environmentId))
+      !selectedThreadEntries.every(({ threadRef }) =>
+        checkTaskPermission(threadRef.environmentId, m),
+      )
     ) {
       return;
     }
@@ -2633,7 +2636,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
   };
 
   const attemptSettleThread = async (threadRef: ScopedThreadRef, settled: boolean) => {
-    if (!checkTaskPermission(threadRef.environmentId)) return;
+    if (!checkTaskPermission(threadRef.environmentId, m)) return;
     const result = await (settled ? unsettleThread(threadRef) : settleThread(threadRef));
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
@@ -2654,7 +2657,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
 
   const startThreadRename = (threadKey: string, title: string) => {
     const threadRef = parseScopedThreadKey(threadKey);
-    if (!threadRef || !checkTaskPermission(threadRef.environmentId)) return;
+    if (!threadRef || !checkTaskPermission(threadRef.environmentId, m)) return;
     setRenamingThreadKey(threadKey);
     setRenamingTitle(title);
     renamingCommittedRef.current = false;
@@ -3626,14 +3629,8 @@ function useSortedLegacySidebarProjects(input: {
   sidebarProjectSortOrder: SidebarProjectSortOrder;
 }) {
   const { sidebarProjects, sidebarProjectSortOrder } = input;
-  const sidebarThreads = useThreadShells();
-  const delegatedUnderParent = useDelegatedUnderParent();
-  const sortedProjects = sortSidebarV2ProjectGroups(
-    sidebarProjects,
-    sidebarThreads,
-    sidebarProjectSortOrder,
-    delegatedUnderParent,
-  );
+  const ranks = useProjectSortRanks(sidebarProjectSortOrder, "visible");
+  const sortedProjects = sortLogicalProjectsByRanks(sidebarProjects, ranks);
   return {
     sortedProjects,
     sortedProjectKeys: sortedProjects.map((project) => project.projectKey),
@@ -3769,6 +3766,7 @@ function useLegacySidebarThreads(input: {
 }
 
 export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRouteReveal }) {
+  const m = useMessages();
   const reorderProjects = useUiStateStore((store) => store.reorderProjects);
   const navigate = useNavigate();
   const sidebarThreadSortOrder = useClientSettings((s) => s.sidebarThreadSortOrder);
@@ -3799,13 +3797,8 @@ export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRou
   const [desktopUpdateActionPending, setDesktopUpdateActionPending] = useState(false);
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
   const platform = navigator.platform;
-  const {
-    projectsLength,
-    orderedProjects,
-    physicalToLogicalKey,
-    projectPhysicalKeyByScopedRef,
-    sidebarProjects,
-  } = useLegacySidebarProjects();
+  const { projectsLength, physicalToLogicalKey, projectPhysicalKeyByScopedRef, sidebarProjects } =
+    useLegacySidebarProjects();
   const { sortedProjects, sortedProjectKeys } = useSortedLegacySidebarProjects({
     sidebarProjects,
     sidebarProjectSortOrder,
@@ -3885,11 +3878,11 @@ export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRou
     const activeProject = sidebarProjects.find((project) => project.projectKey === active.id);
     const overProject = sidebarProjects.find((project) => project.projectKey === over.id);
     if (!activeProject || !overProject) return;
-    const activeMemberKeys = activeProject.memberProjects.map(
-      (member) => member.physicalProjectKey,
+    reorderProjects(
+      sidebarProjects,
+      sidebarProjects.indexOf(activeProject),
+      sidebarProjects.indexOf(overProject),
     );
-    const overMemberKeys = overProject.memberProjects.map((member) => member.physicalProjectKey);
-    reorderProjects(orderedProjects.map(getProjectOrderKey), activeMemberKeys, overMemberKeys);
   });
 
   const handleProjectDragStart = useStableCallback((_event: DragStartEvent) => {
@@ -4028,10 +4021,9 @@ export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRou
         .downloadUpdate()
         .then((result) => {
           if (result.completed) {
-            showDesktopUpdateDownloadedToast(bridge, result.state);
+            showDesktopUpdateDownloadedToast(bridge, result.state, m);
           }
-          if (!shouldToastDesktopUpdateActionResult(result)) return;
-          const actionError = getDesktopUpdateActionError(result);
+          const actionError = getDesktopUpdateActionError(result, undefined, m);
           if (!actionError) return;
           toastManager.add(
             stackedThreadToast({
@@ -4058,7 +4050,7 @@ export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRou
       let confirmed = false;
       try {
         confirmed = await ensureLocalApi().dialogs.confirm(
-          getDesktopUpdateInstallConfirmationMessage(desktopUpdateState),
+          getDesktopUpdateInstallConfirmationMessage(desktopUpdateState, m),
         );
       } catch (error) {
         setDesktopUpdateActionPending(false);
@@ -4078,8 +4070,7 @@ export default function LegacySidebar({ routeReveal }: { routeReveal: SidebarRou
       void bridge
         .installUpdate()
         .then((result) => {
-          if (!shouldToastDesktopUpdateActionResult(result)) return;
-          const actionError = getDesktopUpdateActionError(result);
+          const actionError = getDesktopUpdateActionError(result, undefined, m);
           if (!actionError) return;
           toastManager.add(
             stackedThreadToast({

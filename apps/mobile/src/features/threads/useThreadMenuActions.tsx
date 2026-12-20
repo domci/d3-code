@@ -9,7 +9,7 @@ import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
-import { resolveThreadListV2SnoozePresets } from "./threadListV2";
+import { resolveThreadListSnoozePresets } from "./threadList";
 import { useThreadListNow } from "./use-thread-list-now";
 
 /** The thread list's long-press actions, as overflow items for the open thread's header. */
@@ -29,7 +29,7 @@ export function useThreadMenuActions(
   const environmentId = thread.environmentId;
   const snoozed =
     environments.snoozeEnvironmentIds.has(environmentId) && effectiveSnoozed(thread, { now });
-  const snoozePresets = resolveThreadListV2SnoozePresets({
+  const snoozePresets = resolveThreadListSnoozePresets({
     secondary:
       environments.snoozeEnvironmentIds.has(environmentId) && !snoozed && canSnooze(thread, { now })
         ? "snooze"

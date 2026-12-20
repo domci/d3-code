@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { msg } from "gt-react";
+import { type M, msg } from "gt-react";
 import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/contracts";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { attachmentUploadError } from "@t3tools/client-runtime/state/attachment-uploads";
@@ -8,7 +8,6 @@ import {
   runAttachmentUploadCycle,
 } from "@t3tools/client-runtime/state/attachments";
 
-import { m } from "../i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { attachmentEnvironment } from "../state/attachments";
 import { readEnvironmentScope, readPreparedConnection } from "../state/session";
@@ -18,7 +17,7 @@ const PROJECT_ICON_MAX_BYTES = 1024 * 1024;
 const PROJECT_ICON_MIME_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 type ProjectIconMimeType = (typeof PROJECT_ICON_MIME_TYPES)[number];
 
-export function validateProjectIconFile(file: File): string | null {
+export function validateProjectIconFile(file: File, m: M): string | null {
   if (!PROJECT_ICON_MIME_TYPES.includes(file.type as ProjectIconMimeType)) {
     return m(msg("Use a PNG, JPEG, WebP or GIF image."));
   }
@@ -32,6 +31,7 @@ export function validateProjectIconFile(file: File): string | null {
 export async function uploadProjectIcon(
   environmentId: EnvironmentId,
   file: File,
+  m: M,
   onProgress?: (progress: number) => void,
 ): Promise<{ readonly reference: string; readonly discard: () => void }> {
   const mimeType = file.type as ProjectIconMimeType;

@@ -50,11 +50,14 @@ export function latestProviderTurnTokenUsage(
   providerThread?: Pick<OrchestrationV2ProviderThread, "contextUsage"> | null,
 ): OrchestrationV2ProviderTurnTokenUsage | null {
   let latest: OrchestrationV2ProviderTurnTokenUsage | null = null;
+  let latestMs = 0;
   for (const { tokenUsage } of turns) {
     if (tokenUsage === undefined) continue;
+    const ms = Date.parse(tokenUsage.updatedAt);
     // Ties go to the later entry, since live upserts append.
-    if (latest === null || Date.parse(tokenUsage.updatedAt) >= Date.parse(latest.updatedAt)) {
+    if (latest === null || ms >= latestMs) {
       latest = tokenUsage;
+      latestMs = ms;
     }
   }
   if (latest !== null || projection == null || providerThread?.contextUsage != null) return latest;
@@ -249,7 +252,7 @@ export function deriveLatestContextWindowSnapshot(
 
 const formats = new Map<string, Intl.NumberFormat>();
 
-function formatFraction(value: number, locale: string | undefined): string {
+function formatNumber(value: number, locale: string | undefined): string {
   const key = locale ?? "";
   let format = formats.get(key);
   if (!format) {
@@ -262,16 +265,16 @@ function formatFraction(value: number, locale: string | undefined): string {
 // Web callers pass `useFormattingLocale()` so the React Compiler re-formats on a language switch.
 export function formatContextWindowTokens(value: number | null, locale?: string): string {
   if (value === null || !Number.isFinite(value)) {
-    return "0";
+    return formatNumber(0, locale);
   }
   if (value < 1_000) {
-    return `${Math.round(value)}`;
+    return formatNumber(Math.round(value), locale);
   }
   if (value < 10_000) {
-    return `${formatFraction(Math.round(value / 100) / 10, locale)}k`;
+    return `${formatNumber(Math.round(value / 100) / 10, locale)}k`;
   }
   if (value < 999_500) {
-    return `${Math.round(value / 1_000)}k`;
+    return `${formatNumber(Math.round(value / 1_000), locale)}k`;
   }
-  return `${formatFraction(Math.round(value / 100_000) / 10, locale)}m`;
+  return `${formatNumber(Math.round(value / 100_000) / 10, locale)}m`;
 }

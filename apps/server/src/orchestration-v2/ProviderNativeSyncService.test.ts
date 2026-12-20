@@ -21,19 +21,19 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import {
   ProviderAdapterProtocolError,
-  type ProviderAdapterV2Shape,
+  type ProviderAdapter,
 } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderNativeSyncService from "./ProviderNativeSyncService.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 
 const instanceId = ProviderInstanceId.make("codex");
 const driver = ProviderDriverKind.make("codex");
@@ -44,10 +44,10 @@ const modelSelection = { instanceId, model: "gpt-5.1-codex" };
   const adapter = {
     instanceId,
     driver,
-    getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+    getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
     openSession: () => Effect.die("No provider here"),
-  } as ProviderAdapterV2Shape;
+  } as ProviderAdapter["Service"];
   const layerDatabase = SqlitePersistence.layerMemory;
   const layerTest = ThreadManagementService.layer.pipe(
     Layer.provideMerge(
@@ -125,9 +125,9 @@ const modelSelection = { instanceId, model: "gpt-5.1-codex" };
 const providerSessionId = ProviderSessionId.make("provider-session:native-sync");
 // One thread per session, so detaching the thread releases the session and `isLive` shows it.
 const singleThreadCapabilities = {
-  ...CodexProviderCapabilitiesV2,
+  ...CodexProviderCapabilities,
   sessions: {
-    ...CodexProviderCapabilitiesV2.sessions,
+    ...CodexProviderCapabilities.sessions,
     supportsMultipleProviderThreadsPerSession: false,
   },
 };
@@ -141,7 +141,7 @@ const runSync = (input: {
   readonly title?: string;
   readonly settled?: boolean;
   readonly live?: boolean;
-  readonly controls?: ProviderAdapterV2Shape["nativeThreadControls"];
+  readonly controls?: ProviderAdapter["Service"]["nativeThreadControls"];
   readonly failProvider?: boolean;
 }) => {
   const calls: Array<string> = [];
@@ -160,7 +160,7 @@ const runSync = (input: {
       ),
     );
   const unused = () => Effect.die("unused in native sync");
-  const adapter: ProviderAdapterV2Shape = {
+  const adapter: ProviderAdapter["Service"] = {
     instanceId,
     driver,
     nativeThreadControls: input.controls ?? { title: true, archive: true },
