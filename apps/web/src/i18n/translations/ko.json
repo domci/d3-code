@@ -8420,9 +8420,6 @@
   "9b46c5bf12ceccf6": "D3 Code에서 새 스레드를 열 수 없습니다.",
   "6e01e12de3f3f856": "이 머신에서는 프로젝트 없이 스레드를 시작할 수 없습니다.",
   "2154e532c4f5d9e7": "분류를 시작하는 중…",
-  "2fee5f234c9e2750": "Move to folder",
-  "921fb8756fd5bb19": "Project root",
-  "97be0bc26acbaf9b": "Could not move thread",
   "73a5d7d37a9886ae": "스레드 작업을 사용할 수 없음",
   "26510fdbb3f18bcb": "이 스레드를 아직 불러오지 않았습니다.",
   "bc7f37aa902e403d": "제공자가 활성 상태인 동안에는 보관할 수 없습니다.",
@@ -20550,20 +20547,6 @@
   "5d79960ab601b701": "단축키 선택",
   "dc61b1d8d0d50db5": "Switch to dark mode",
   "79a8c9aacb5e5204": "Switch to light mode",
-  "141076390f7aca5a": "Could not update folder",
-  "50feb45961cf155f": "Rename folder",
-  "b746ff89419e03ef": "New folder",
-  "d5c8fa1b5d3127db": "Folder name",
-  "dc7f9b5742d1c4f0": "Delete folder (keep threads)",
-  "b7b8a5b38a8e7f97": ["Actions for folder ", ["name"]],
-  "ee7bd6bdd7177b76": [
-    "Organize threads in ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
   "ce8720a5aca6df73": "D3 Code 홈",

@@ -8514,9 +8514,6 @@
   "9b46c5bf12ceccf6": "D3 Code は新しいスレッドを開けませんでした。",
   "6e01e12de3f3f856": "このマシンはプロジェクトなしでスレッドを開始できません。",
   "2154e532c4f5d9e7": "トリアージを開始しています…",
-  "2fee5f234c9e2750": "Move to folder",
-  "921fb8756fd5bb19": "Project root",
-  "97be0bc26acbaf9b": "Could not move thread",
   "73a5d7d37a9886ae": "スレッドの操作を利用できません",
   "26510fdbb3f18bcb": "このスレッドはまだ読み込まれていません。",
   "bc7f37aa902e403d": "プロバイダーがアクティブな間はアーカイブできません。",
@@ -20699,20 +20696,6 @@
   "5d79960ab601b701": "ショートカットを選択",
   "dc61b1d8d0d50db5": "Switch to dark mode",
   "79a8c9aacb5e5204": "Switch to light mode",
-  "141076390f7aca5a": "Could not update folder",
-  "50feb45961cf155f": "Rename folder",
-  "b746ff89419e03ef": "New folder",
-  "d5c8fa1b5d3127db": "Folder name",
-  "dc7f9b5742d1c4f0": "Delete folder (keep threads)",
-  "b7b8a5b38a8e7f97": ["Actions for folder ", ["name"]],
-  "ee7bd6bdd7177b76": [
-    "Organize threads in ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "2fbd421139ce3c29": "戻る",
   "c4828c33d09ed09c": "進む",
   "ce8720a5aca6df73": "D3 Code ホーム",

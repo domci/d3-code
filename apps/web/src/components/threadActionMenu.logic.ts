@@ -5,9 +5,6 @@ import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
-  | "move-to-folder"
-  | "move-to-project-root"
-  | `folder:${string}`
   | "find"
   | "popout"
   | "new-thread-on-branch"

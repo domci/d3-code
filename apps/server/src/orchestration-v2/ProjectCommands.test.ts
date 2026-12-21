@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { CommandId, EventId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { CommandId, EventId, ProjectId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 
@@ -52,61 +52,6 @@ const failureOf = (result: ReturnType<typeof plan>) => {
 };
 
 describe("planProjectCommand", () => {
-  it("moves threads between folders and back to the project without duplicating membership", () => {
-    const threadId = ThreadId.make("thread-a");
-    const other = ThreadId.make("thread-b");
-    const command: ProjectCommand = {
-      type: "project.meta.update",
-      commandId: CommandId.make("folder-move"),
-      projectId,
-      threadFolderOperation: { type: "move", folderId: "b", threadId },
-    };
-    const project = row({
-      threadFolders: [
-        { id: "a", name: "First", threadIds: [threadId, other] },
-        { id: "b", name: "Second", threadIds: [] },
-      ],
-    });
-    const moved = payloadOf(
-      plan(command, { project, folderThreadProjectId: projectId }),
-    ).threadFolders;
-    assert.deepEqual(moved, [
-      { id: "a", name: "First", threadIds: [other] },
-      { id: "b", name: "Second", threadIds: [threadId] },
-    ]);
-    assert.deepEqual(
-      payloadOf(
-        plan(
-          { ...command, threadFolderOperation: { type: "move", folderId: null, threadId } },
-          { project, folderThreadProjectId: projectId },
-        ),
-      ).threadFolders,
-      [
-        { id: "a", name: "First", threadIds: [other] },
-        { id: "b", name: "Second", threadIds: [] },
-      ],
-    );
-    assert.equal(
-      failureOf(plan(command, { project, folderThreadProjectId: ProjectId.make("other") }))._tag,
-      "ProjectCommandInvariantError",
-    );
-    assert.equal(
-      failureOf(
-        plan(command, { project, folderThreadProjectId: projectId, folderThreadIsSubagent: true }),
-      )._tag,
-      "ProjectCommandInvariantError",
-    );
-    assert.equal(
-      failureOf(
-        plan(
-          { ...command, threadFolderOperation: { type: "move", folderId: "missing", threadId } },
-          { project, folderThreadProjectId: projectId },
-        ),
-      )._tag,
-      "ProjectCommandInvariantError",
-    );
-  });
-
   it("keeps the first pin and archive time, and clears both on undo", () => {
     const earlier = "2025-12-01T00:00:00.000Z";
     const update = (project: ProjectRow, change: { pinned?: boolean; archived?: boolean }) =>
