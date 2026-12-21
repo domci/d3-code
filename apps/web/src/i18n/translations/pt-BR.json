@@ -3702,7 +3702,7 @@
   "b194c0c461e28712": ["Feedback enviado para a OpenAI.\n\nID da thread: `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
   "4f6f8b15315d1da7": "Ocorreu um erro.",
-  "7c3356f5c9b20257": "<1min",
+  "7c3356f5c9b20257": "<1 min",
   "be0b1613de92e6ea": [["count"], "min"],
   "2623428ac6566efa": [["count"], "h"],
   "0494da6b334ce1dc": [["count"], "d"],
@@ -7956,14 +7956,6 @@
   "290697130e4e1406": "Reconectando",
   "63017a5a1c6eb4e8": "Offline",
   "6268469827bc3657": "Plano pronto",
-  "e238ba4479d46993": [
-    "Snoozed (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
   "1afc6188772d29dd": "Não foi possível adiar a thread",
   "feb74aaaa671c005": "Esse horário já passou. Escolha outro horário.",
   "9fc9c45ad6a9bd17": "Ação de thread indisponível",
@@ -17768,8 +17760,6 @@
   "67b629d0f2dcabdb": "Quando eu pedir",
   "7649181bd2173f19": "Automático",
   "9d32746c0e493ffb": "Beta",
-  "a16c7d2c177d535d": "Per-project thread trees with folders, nested subagents and forks, and manual order. Turn off to use the sidebar below.",
-  "8828efb68517e5ca": "Tree sidebar",
   "305873990baf4738": "Agrupa as threads da barra lateral em pastas de projeto. As threads fixadas ficam no topo, e Adiadas e Concluídas ficam abaixo das pastas.",
   "36cb362e5532a52c": "Desativar a barra lateral sem graça",
   "2538540e3b2f58ed": "Ativar a barra lateral sem graça",
@@ -21422,7 +21412,6 @@
   "79cc709a153be9b7": "uso cota limite de taxa redefinir despertar recuperar continuar",
   "97159b8f9c3349a4": "uso cota limite de taxa redefinir recuperar continuar",
   "cac7d70a0cd22347": "ocultar agrupar em execução monitoramento threads caixa de entrada barra lateral prateleira",
-  "beb951b4d92ba251": "tree folders subagents forks manual order legacy classic sidebar",
   "743dda5e37bdd614": "beta pastas projeto árvore barra lateral clássica",
   "43eeee8c6cc810b8": "beta barra lateral sem graça pasta linhas várias linhas branch pull request detalhes",
   "87826b0c9c56666e": "ocultar chamadas de ferramentas comandos edições pesquisas registro de trabalho atividade chat silencioso zen só respostas finais",

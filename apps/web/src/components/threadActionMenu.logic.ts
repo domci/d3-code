@@ -290,6 +290,31 @@ function withShortcutDetails(
   });
 }
 
+function forkMenuItems(
+  fork: ThreadActionMenuState["fork"],
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (!fork) return [];
+  return [
+    {
+      id: "fork-here",
+      label: resolve(msg("Fork here")),
+      icon: "git-branch",
+      disabled: !fork.canFork,
+    },
+    ...(fork.worktreeBaseBranch
+      ? [
+          {
+            id: "fork-in-worktree" as const,
+            label: resolve(msg("Fork in new worktree…")),
+            icon: "git-branch",
+            disabled: !fork.canFork,
+          },
+        ]
+      : []),
+  ];
+}
+
 function snoozeChildren(
   presets: ReadonlyArray<SnoozePreset>,
   resolve: MessageResolver,
@@ -487,6 +512,8 @@ export function buildSidebarThreadMenuItems(
         label: resolve(msg("Rename…")),
         disabled: state.canRename === false,
       },
+      // D3 fork: fork items.
+      ...forkMenuItems(state.fork, resolve).map(({ icon: _icon, ...item }) => item),
       ...(state.supports.titleRegeneration
         ? [
             {
@@ -627,26 +654,7 @@ export function buildThreadActionMenuItems(
       disabled: state.canRename === false,
       separatorBefore: true,
     },
-    ...(state.fork
-      ? [
-          {
-            id: "fork-here" as const,
-            label: resolve(msg("Fork here")),
-            icon: "git-branch",
-            disabled: !state.fork.canFork,
-          },
-          ...(state.fork.worktreeBaseBranch
-            ? [
-                {
-                  id: "fork-in-worktree" as const,
-                  label: resolve(msg("Fork in new worktree…")),
-                  icon: "git-branch",
-                  disabled: !state.fork.canFork,
-                },
-              ]
-            : []),
-        ]
-      : []),
+    ...forkMenuItems(state.fork, resolve),
     ...(state.supports.titleRegeneration
       ? [
           {

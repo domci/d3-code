@@ -83,9 +83,9 @@ On web and desktop, set **Settings → General → Project order** to **Manual**
 
 ## Organize threads into folders
 
-In the project tree on web or desktop, right-click a project and choose **New folder**. Drag a thread onto a folder, or choose **Move to folder** from the thread's menu. Drop it on **Unfiled threads**, or choose **Project root**, to move it back out. Use a folder's menu to rename or delete it. Deleting a folder keeps its threads.
+With **Group threads by project** on, right-click a project folder on web or desktop and choose **New folder**. Drag a thread onto a folder, or choose **Move to folder** from the thread's menu. Drop it on its project's heading, or choose **Project root**, to move it back out. Use a folder's menu to rename or delete it. Deleting a folder keeps its threads.
 
-Folders belong to one project and sync to other devices connected to that environment. Subagents stay with their parent thread. Folders have one level; the flat inbox and native mobile lists continue to show threads without folder grouping.
+Folders hold a project's active threads and belong to one project. They sync to other devices connected to that environment. Folders have one level; the flat inbox and native mobile lists continue to show threads without folder grouping.
 
 ## Settle, snooze, and archive
 

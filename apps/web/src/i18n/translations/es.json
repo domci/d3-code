@@ -7960,14 +7960,6 @@
   "290697130e4e1406": "Reconectando",
   "63017a5a1c6eb4e8": "Sin conexión",
   "6268469827bc3657": "Plan listo",
-  "e238ba4479d46993": [
-    "Snoozed (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
   "1afc6188772d29dd": "No se pudo posponer el hilo",
   "feb74aaaa671c005": "Esa hora para posponer ya pasó. Elige otra.",
   "9fc9c45ad6a9bd17": "Acción de hilo no disponible",
@@ -17728,8 +17720,6 @@
   "67b629d0f2dcabdb": "Cuando lo pida",
   "7649181bd2173f19": "Automático",
   "9d32746c0e493ffb": "Beta",
-  "a16c7d2c177d535d": "Per-project thread trees with folders, nested subagents and forks, and manual order. Turn off to use the sidebar below.",
-  "8828efb68517e5ca": "Tree sidebar",
   "305873990baf4738": "Agrupa los hilos de la barra lateral en carpetas de proyecto. Los hilos fijados quedan arriba, y Pospuestos y Resueltos quedan debajo de las carpetas.",
   "36cb362e5532a52c": "Desactivar la barra lateral simple",
   "2538540e3b2f58ed": "Activar la barra lateral simple",
@@ -20914,7 +20904,7 @@
   "19eb5d33bba23381": "La pasarela MCP está desactivada, así que los agentes no usan estos inicios de sesión.",
   "412211be51fc42c1": "La pasarela MCP está desactivada. Actívala en Experimentos para usar los inicios de sesión aquí.",
   "96a93da2b0cbb58c": "Abrir Experimentos",
-  "1513719fec2eab1c": "Con sesión iniciada",
+  "1513719fec2eab1c": "Sesión iniciada",
   "09699211838572a5": "Requiere inicio de sesión",
   "4cfc9c05b5b568d7": "Otros servidores",
   "fc7b4198f08a9eca": "Los agentes de D3 Code dejarán de cargar este servidor. Se conserva la configuración original. Puedes volver a activarlo en «Encontrados en tus agentes».",
@@ -21388,7 +21378,6 @@
   "79cc709a153be9b7": "uso cuota límite de uso restablecer reactivar recuperar continuar",
   "97159b8f9c3349a4": "uso cuota límite de uso restablecer recuperar continuar",
   "cac7d70a0cd22347": "ocultar agrupar en ejecución seguimiento hilos bandeja de entrada barra lateral estante en curso",
-  "beb951b4d92ba251": "tree folders subagents forks manual order legacy classic sidebar",
   "743dda5e37bdd614": "beta carpetas proyecto árbol barra lateral clásica",
   "43eeee8c6cc810b8": "beta barra lateral simple boring sidebar filas de carpetas multilínea rama pull request detalles",
   "87826b0c9c56666e": "ocultar llamadas a herramientas comandos ediciones búsquedas registro de trabajo actividad chat silencioso zen solo respuestas finales",

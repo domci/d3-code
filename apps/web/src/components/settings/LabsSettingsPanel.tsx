@@ -116,7 +116,6 @@ function LabsSettings() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt`Beta`}>
-        <TreeSidebarRow />
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
@@ -132,26 +131,6 @@ function LabsSettings() {
         <FastWorktreeCheckoutRow />
       </SettingsSection>
     </SettingsPageContainer>
-  );
-}
-
-function TreeSidebarRow() {
-  const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  return (
-    <SettingsRow
-      {...searchableSetting("legacy-sidebar")}
-      description={gt`Per-project thread trees with folders, nested subagents and forks, and manual order. Turn off to use the sidebar below.`}
-      control={
-        <Switch
-          checked={settings.legacySidebarEnabled}
-          onCheckedChange={(checked) => updateSettings({ legacySidebarEnabled: Boolean(checked) })}
-          aria-label={gt`Tree sidebar`}
-        />
-      }
-    />
   );
 }
 

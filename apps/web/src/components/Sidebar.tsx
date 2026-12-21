@@ -116,6 +116,13 @@ import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
+  foldersFirst,
+  renderProjectFolderThreads,
+  resolveThreadFolderDrop,
+  useProjectThreadFolders,
+} from "./sidebar/ProjectThreadFolders";
+import { useForkThreadMenu } from "./sidebar/ForkThreadMenu";
+import {
   isSubfolderOfRepositoryGroup,
   pickableProjectGroups,
   selectProjectGroupingSettings,
@@ -193,7 +200,6 @@ import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
   buildGroupMenuItems,
-  buildSidebarThreadMenuItems,
   canMarkLatestRunUnread,
   joinMenuGroups,
   isThreadTriageAction,
@@ -647,20 +653,19 @@ function useSidebarThreads(input: {
             sidebarFolderExpansionKeys(folder.group),
           );
           const showAll = !collapsed && showAllFolderKeys.has(folder.group.projectKey);
+          // D3 fork: threads filed in a thread folder always list, ahead of the preview.
+          const { threads: ordered, filedCount } = foldersFirst(folder.group, folder.threads);
           // A closed folder previews nothing; either way the open thread stays listed.
-          const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT;
-          const tail = folder.threads.slice(previewCount);
+          const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT + filedCount;
+          const tail = ordered.slice(previewCount);
           const hidden = tail.filter((thread) => threadShellKey(thread) !== routeRowThreadKey);
           const listsAll = showAll || hidden.length === 0;
           return {
             group: folder.group,
             collapsed,
             threads: listsAll
-              ? folder.threads
-              : [
-                  ...folder.threads.slice(0, previewCount),
-                  ...routeThreadOnly(tail, routeRowThreadKey),
-                ],
+              ? ordered
+              : [...ordered.slice(0, previewCount), ...routeThreadOnly(tail, routeRowThreadKey)],
             hiddenThreads: listsAll ? EMPTY_THREADS : hidden,
             canShowLess: showAll && hidden.length > 0,
           };
@@ -1104,6 +1109,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  // D3 fork: synced thread folders inside project folders, and fork items in the row menu.
+  const threadFolders = useProjectThreadFolders();
+  const forkMenu = useForkThreadMenu(threadFolders);
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
@@ -1429,12 +1437,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   ]
                 : []),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
+              // D3 fork: thread folders.
+              ...threadFolders.projectMenuItems(group.memberProjects),
             ],
             position,
             source,
           ),
         );
         if (clicked._tag === "Failure") return;
+        if (clicked.value && threadFolders.runProjectMenuItem(group.memberProjects, clicked.value))
+          return;
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
@@ -2104,6 +2116,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const resolveFolderMove = (point: { x: number; y: number }) => {
     const key = contextDragKeyRef.current;
     const thread = key === null ? undefined : threadByKeyRef.current.get(key);
+    // D3 fork: dropping on a thread folder files the thread; its own project folder unfiles it.
+    const filing =
+      thread && contextDragThreads().length === 1
+        ? resolveThreadFolderDrop(point, thread, projectGroupsRef.current)
+        : null;
+    if (filing) return filing;
     if (
       !thread ||
       contextDragThreads().length !== 1 ||
@@ -2186,6 +2204,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
   const dropThreadContextDrag = (point: { x: number; y: number }) => {
     const folderMove = resolveFolderMove(point);
+    if (folderMove && "folderId" in folderMove) {
+      const { thread, folderId } = folderMove;
+      void threadFolders.run(
+        { environmentId: thread.environmentId, id: thread.projectId },
+        { type: "move", folderId, threadId: thread.id },
+      );
+      return true;
+    }
     if (folderMove) {
       const { thread, projectId } = folderMove;
       openThreadWorkspaceDialog(
@@ -3382,7 +3408,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
-            buildSidebarThreadMenuItems(
+            // D3 fork: adds fork and Move to folder items.
+            forkMenu.buildThreadMenuItems(
+              thread,
               {
                 canOperate: readEnvironmentScope(
                   threadRef.environmentId,
@@ -3608,6 +3636,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           }
           default:
+            forkMenu.run(clicked.value, thread);
             return;
         }
       })();
@@ -4325,9 +4354,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );
-                          for (const thread of folder.threads) {
-                            items.push(renderThreadRow(thread, "active", folderRow));
-                          }
+                          // D3 fork: thread folders group the rows under the project folder.
+                          items.push(
+                            ...renderProjectFolderThreads({
+                              group: folder.group,
+                              threads: folder.threads,
+                              collapsed: folder.collapsed,
+                              folderRow,
+                              openThreadKey: routeRowThreadKey,
+                              actions: threadFolders,
+                              renderThread: (thread, parentRow) =>
+                                renderThreadRow(thread, "active", parentRow),
+                            }),
+                          );
                           if (showMore || folder.canShowLess) {
                             items.push(
                               <li
@@ -4518,6 +4557,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter isElectron={isElectron} />
+      {threadFolders.dialog}
     </SidebarFolderDrop>
   );
 }
