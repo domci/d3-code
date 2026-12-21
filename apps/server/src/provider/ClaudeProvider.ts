@@ -926,9 +926,10 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
   }
 
   // First-party account fields cannot verify custom endpoint credentials.
+  const settingsEnv = yield* readClaudeSettingsEnv(claudeSettings, cwd, resolvedEnvironment);
   const baseUrl =
     capabilities.settingsBaseUrl ??
-    (yield* readClaudeSettingsEnv(claudeSettings, cwd, resolvedEnvironment)).ANTHROPIC_BASE_URL ??
+    settingsEnv.ANTHROPIC_BASE_URL ??
     resolvedEnvironment.ANTHROPIC_BASE_URL;
   const customApiEndpoint = customClaudeApiEndpointHost(baseUrl) !== undefined;
   const endpoint = customApiEndpoint ? URL.parse(baseUrl?.trim() ?? "")?.origin : undefined;
@@ -1011,8 +1012,14 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
   });
   // Claude Code lists gateway models only while its one gateway cache holds this base URL, and
   // then all of them, including those already configured as custom models. First-party
-  // Anthropic has no gateway cache, so its list is complete.
-  return customApiEndpoint && !hasNonCatalogModels
+  // Anthropic and endpoints without gateway discovery have no gateway cache, so their list is complete.
+  const gatewayDiscovery =
+    claudeGatewayDiscoveryGraceMs({
+      ...resolvedEnvironment,
+      ...settingsEnv,
+      ANTHROPIC_BASE_URL: baseUrl,
+    }) > 0;
+  return customApiEndpoint && gatewayDiscovery && !hasNonCatalogModels
     ? { ...provider, modelsIncomplete: true }
     : provider;
 });
