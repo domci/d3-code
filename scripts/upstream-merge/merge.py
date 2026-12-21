@@ -9,6 +9,7 @@
 Run from the root of a merge worktree. See docs/operations/upstream-merge.md.
 """
 
+import difflib
 import json
 import os
 import re
@@ -112,17 +113,26 @@ def renumber_migrations():
     return renamed
 
 
-def bump_inclusive(text, only_lines=None):
+def bump_inclusive(text, only_indices=None):
     def bump(match):
         n = int(match.group(2))
         return match.group(1) + str(n + MIGRATION_OFFSET if n >= MIGRATION_OFFSET_FROM else n)
 
-    if only_lines is None:
+    if only_indices is None:
         return re.sub(r"(toMigrationInclusive:\s*)(\d+)", bump, text)
     return "\n".join(
-        re.sub(r"(toMigrationInclusive:\s*)(\d+)", bump, line) if line in only_lines else line
-        for line in text.split("\n")
+        re.sub(r"(toMigrationInclusive:\s*)(\d+)", bump, line) if i in only_indices else line
+        for i, line in enumerate(text.split("\n"))
     )
+
+
+def new_line_indices(ours, text):
+    """Indices of lines in text that the fork's version does not have at that place."""
+    lines = text.split("\n")
+    if ours is None:
+        return set(range(len(lines)))
+    matcher = difflib.SequenceMatcher(None, ours.split("\n"), lines, autojunk=False)
+    return {j for tag, _, _, j1, j2 in matcher.get_opcodes() if tag != "equal" for j in range(j1, j2)}
 
 
 def regenerate_manifest():
@@ -173,7 +183,8 @@ def fix_migration_test_ids():
         added -= set((ours or "").split("\n"))
         new = re.sub(r'\[(\d+), "(\w+)"\]', lambda m: f'[{manifest.get(m.group(2), int(m.group(1)))}, "{m.group(2)}"]', text)
         if up is not None:
-            new = bump_inclusive(new, added)
+            # By position, not text: a new upstream block can repeat lines the fork already bumped.
+            new = bump_inclusive(new, new_line_indices(ours, new))
         if new != text:
             write(path, new)
         for i, line in enumerate(new.split("\n"), 1):
