@@ -4,10 +4,8 @@ import { ScrollView, View } from "react-native";
 import type { ThreadTaskProgress } from "@t3tools/client-runtime/state/thread-plans";
 import type { RunId } from "@t3tools/contracts";
 import { formatDuration } from "@t3tools/shared/orchestrationTiming";
-import {
-  formatContextWindowTokens,
-  type ContextWindowSnapshot,
-} from "@t3tools/client-runtime/context-window";
+import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import { formatContextWindowTokens } from "./contextWindowFormat";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ComposerInlineControl } from "../../components/ComposerToolbar";
 

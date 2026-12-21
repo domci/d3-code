@@ -8,7 +8,8 @@ D3 Code is a fork of [pingdotgg/t3code](https://github.com/pingdotgg/t3code) (re
 2. In it, run `python3 scripts/upstream-merge/merge.py prepare`. It merges `upstream/main` without committing and then:
    - re-merges each conflict against branded base and upstream text, which settles every conflict that was only T3 vs D3 naming;
    - takes upstream's `pnpm-lock.yaml`, `routeTree.gen.ts` and i18n catalogs, and upstream's replay fixtures with branding;
-   - renumbers upstream's new migrations (+1 from 59 on), regenerates the lists in `Migrations.ts`, and fixes migration ids in upstream's tests;
+   - takes `apps/marketing` from upstream as is (the fork does not ship the site);
+   - renumbers upstream's new migrations (+1 from 59 on), regenerates the lists in `Migrations.ts`, and fixes migration ids and imports in upstream's tests;
    - brands user-visible `T3 <Word>` on lines upstream added in `apps/*/src`, `packages/*/src` and `docs/user`.
 
    It ends with the files left to resolve and the migration ids to check by hand.

@@ -5,9 +5,13 @@ import * as Dialog from "../components/ui/Dialog";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { readEnvironmentScope } from "./session";
 import { useAtomValue } from "@effect/atom-react";
-import { compactBeforeSendTokens } from "@t3tools/client-runtime/state/context-window";
+import {
+  compactBeforeSendTokens,
+  deriveLatestContextWindowSnapshot,
+  keptProviderTurns,
+  latestProviderTurnTokenUsage,
+} from "@t3tools/client-runtime/state/context-window";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
-import { deriveLatestContextWindowSnapshot } from "@t3tools/client-runtime/context-window";
 import { deriveCurrentTaskProgress } from "@t3tools/client-runtime/state/thread-plans";
 import {
   runStopRequested,
@@ -250,9 +254,18 @@ export function useThreadComposerState(input: {
   const resolve = useMessages();
   const selectedThreadProjection = useSelectedQuietThreadStructure();
   const selectedThreadVisibleTurnItems = useSelectedQuietVisibleTurnItems();
+  const contextProjection = selectedThreadProjection?.projection ?? null;
+  const contextProviderThread = contextProjection?.providerThreads.find(
+    (thread) => thread.id === contextProjection.thread.activeProviderThreadId,
+  );
   const contextWindow = deriveLatestContextWindowSnapshot(
     selectedThreadVisibleTurnItems,
-    selectedThreadProjection?.projection ?? null,
+    latestProviderTurnTokenUsage(
+      contextProjection ? keptProviderTurns(contextProjection) : [],
+      contextProjection,
+      contextProviderThread,
+    ),
+    contextProviderThread,
   );
   const acknowledgedMessages = useAtomValue(acknowledgedThreadMessagesAtom);
   const queuedMessagesByThreadKey = useThreadOutboxMessages();

@@ -29,6 +29,8 @@ MIGRATIONS_TS = "apps/server/src/persistence/Migrations.ts"
 I18N_APPS = ["web", "mobile", "desktop"]
 TAKE_THEIRS = re.compile(r"(^pnpm-lock\.yaml$|routeTree\.gen\.ts$|/i18n/translations/[^/]+\.json$)")
 TAKE_THEIRS_BRANDED = re.compile(r"\.ndjson$")
+# The fork does not ship these; they follow upstream exactly, unbranded, and never conflict.
+UPSTREAM_ONLY_DIRS = ["apps/marketing"]
 
 
 def git(*args, check=True, input=None):
@@ -182,6 +184,17 @@ def fix_migration_test_ids():
     return review
 
 
+def fix_migration_imports():
+    """Point imports of a renumbered migration (in tests, scripts, evals) at its +1 file."""
+    files = {f[4:-3]: f[:-3] for f in migration_files() if not f.endswith(".test.ts")}
+    pattern = re.compile(r"Migrations/(\d{3,4})_(\w+)(?=\.ts\b|\")")
+    for path in git("grep", "-l", "-E", r"Migrations/[0-9]{3,4}_", "--", "*.ts", check=False).split():
+        text = open(path).read()
+        new = pattern.sub(lambda m: f"Migrations/{files.get(m.group(2), m.group(1) + '_' + m.group(2))}", text)
+        if new != text:
+            write(path, new)
+
+
 def brand_sweep():
     """Brand user-visible T3 text on lines upstream added since the last merge."""
     base = git("merge-base", "HEAD", UPSTREAM).strip()
@@ -194,7 +207,12 @@ def brand_sweep():
             added.setdefault(current, set()).add(line[1:])
     changed = 0
     for path, lines in added.items():
-        if not BRAND_SCOPE.match(path) or "/i18n/translations/" in path or not os.path.exists(path):
+        if (
+            not BRAND_SCOPE.match(path)
+            or "/i18n/translations/" in path
+            or any(path.startswith(f"{d}/") for d in UPSTREAM_ONLY_DIRS)
+            or not os.path.exists(path)
+        ):
             continue
         text = open(path, errors="replace").read().split("\n")
         new = [brand(line) if line in lines else line for line in text]
@@ -216,10 +234,13 @@ def prepare():
     git("merge", "--no-ff", "--no-commit", UPSTREAM, check=False)
     # Catalogs follow upstream exactly; `merge.py i18n` re-brands them after conflicts are resolved.
     git("checkout", UPSTREAM, "--", *(f"apps/{a}/src/i18n/translations" for a in I18N_APPS))
+    git("rm", "-r", "-q", "-f", "--ignore-unmatch", "--", *UPSTREAM_ONLY_DIRS)
+    git("checkout", UPSTREAM, "--", *UPSTREAM_ONLY_DIRS)
     total = len(conflicted())
     left = resolve_conflicts()
     renamed = renumber_migrations()
     review = fix_migration_test_ids()
+    fix_migration_imports()
     branded = brand_sweep()
     still = set(conflicted())
     left = [entry for entry in left if entry.split(" (")[0] in still]
