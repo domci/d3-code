@@ -16,7 +16,7 @@ import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import * as shelfHooks from "../state/olderSettledShelf";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
-  DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_CLIENT_SETTINGS as CONTRACT_DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
   IssueTrackerKind,
   ProjectId,
@@ -62,6 +62,13 @@ import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
+
+// D3 fork: the fork defaults to the grouped sidebar; these cases are written for upstream's flat one.
+const DEFAULT_CLIENT_SETTINGS = {
+  ...CONTRACT_DEFAULT_CLIENT_SETTINGS,
+  boringSidebarEnabled: false,
+};
+__setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
 
 vi.mock(import("../state/olderSettledShelf"), async (original) => {
   const actual = await original();
@@ -157,7 +164,8 @@ describe("sidebar header new thread", () => {
       expect(startThread).not.toHaveBeenCalled();
     } else {
       expect(openCommandPalette).not.toHaveBeenCalled();
-      expect(startThread).toHaveBeenCalledExactlyOnceWith(currentProjectRef);
+      // D3 fork: new threads reopen the project's unsent draft.
+      expect(startThread).toHaveBeenCalledExactlyOnceWith(currentProjectRef, { resumeDraft: true });
     }
   });
 });
