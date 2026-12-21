@@ -561,12 +561,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
   {
-    id: "legacy-sidebar",
-    title: msg("Tree sidebar"),
-    to: "/settings/labs",
-    searchTerms: [msg("tree folders subagents forks manual order legacy classic sidebar")],
-  },
-  {
     id: "boring-sidebar",
     title: msg("Boring sidebar (group by project)"),
     to: "/settings/labs",
