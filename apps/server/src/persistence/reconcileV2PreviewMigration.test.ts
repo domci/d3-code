@@ -26,42 +26,10 @@ const seedPreview = Effect.gen(function* () {
 });
 
 describe("V2 preview upgrade", () => {
-  it.effect.each([false, true])(
-    "preserves folders while applying upstream schema (existing fork: %s)",
-    (existingFork) =>
-      Effect.gen(function* () {
-        const sql = yield* SqlClient.SqlClient;
-        if (existingFork) {
-          yield* runMigrations({ toMigrationInclusive: 59 });
-          yield* sql`
-          INSERT INTO projection_projects (project_id, title, workspace_root, scripts_json, thread_folders_json, created_at, updated_at)
-          VALUES ('fork-project', 'Fork', '/fork', '[]', '[{"id":"folder","name":"Work"}]', '2026-10-01', '2026-10-01')
-        `;
-        }
-        yield* runMigrations();
-        yield* sql`
-        INSERT INTO mcp_app_model_context (thread_id, item_id, server, tool, text, updated_at)
-        VALUES ('thread', 'item', 'server', 'tool', 'context', '2026-10-16')
-      `;
-        assert.deepStrictEqual(yield* sql`SELECT text FROM mcp_app_model_context`, [
-          { text: "context" },
-        ]);
-        assert.deepStrictEqual(
-          yield* sql`SELECT thread_folders_json FROM projection_projects WHERE project_id = 'fork-project'`,
-          existingFork ? [{ thread_folders_json: '[{"id":"folder","name":"Work"}]' }] : [],
-        );
-        assert.deepStrictEqual(yield* runMigrations(), []);
-      }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
-  );
-
   it.effect("upgrades a published preview without replaying V2 or losing import progress", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* seedPreview;
-      yield* sql`
-        INSERT INTO projection_projects (project_id, title, workspace_root, scripts_json, created_at, updated_at)
-        VALUES ('existing-project', 'Existing', '/work/existing', '[]', '2026-09-15', '2026-09-15')
-      `;
       const imports = yield* sql`SELECT * FROM orchestration_v2_legacy_imports`;
       assert.deepStrictEqual(yield* runMigrations(), [
         [53, "PullRequestFilesViewed"],
@@ -187,10 +155,6 @@ describe("V2 preview upgrade", () => {
       ]);
       assert.deepStrictEqual(yield* runMigrations(), []);
       assert.deepStrictEqual(yield* sql`SELECT * FROM orchestration_v2_legacy_imports`, imports);
-      assert.deepStrictEqual(
-        yield* sql`SELECT title, thread_folders_json FROM projection_projects WHERE project_id = 'existing-project'`,
-        [{ title: "Existing", thread_folders_json: "[]" }],
-      );
       const history = yield* sql<{ readonly migration_id: number; readonly name: string }>`
         SELECT migration_id, name FROM effect_sql_migrations ORDER BY migration_id
       `;

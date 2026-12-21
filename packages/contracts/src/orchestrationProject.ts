@@ -3,12 +3,7 @@ import * as Schema from "effect/Schema";
 import { IsoDateTime, NonBlankString, ProjectId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { RepositoryIdentity, ThreadEnvMode } from "./environment.ts";
 import { ModelSelection } from "./modelSelection.ts";
-import {
-  ProjectScript,
-  ProjectThreadFolder,
-  ProjectTrackedFolders,
-  ReceivedProjectIcon,
-} from "./project.ts";
+import { ProjectScript, ProjectTrackedFolders, ReceivedProjectIcon } from "./project.ts";
 
 export const OrchestrationProjectShell = Schema.Struct({
   id: ProjectId,
@@ -25,7 +20,6 @@ export const OrchestrationProjectShell = Schema.Struct({
   faviconPath: Schema.optional(Schema.NullOr(NonBlankString)),
   projectIcon: Schema.optional(Schema.NullOr(ReceivedProjectIcon)),
   scripts: Schema.Array(ProjectScript),
-  threadFolders: Schema.optional(Schema.Array(ProjectThreadFolder)),
   // Absent from older servers; that means a single-folder project.
   trackedFolders: Schema.optional(ProjectTrackedFolders),
   // Pinned projects lead project pickers; archived ones leave them. Optional so older servers decode.

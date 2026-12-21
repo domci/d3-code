@@ -47,7 +47,6 @@ import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
 import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
 import { threadEnvironment } from "../state/threads";
-import { projectEnvironment } from "../state/projects";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope } from "../state/session";
 import {
@@ -125,9 +124,6 @@ export function useThreadActionMenu(input: {
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
-  const updateProject = useOrchestrationCommand(projectEnvironment.update, {
-    reportFailure: false,
-  });
   const handleNewThread = useNewThreadHandler();
   const forkThread = useForkThread();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
@@ -191,72 +187,40 @@ export function useThreadActionMenu(input: {
     const groups = joinableGroups([thread]);
     // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
     const wasPoppedOut = isThreadPoppedOut(threadRef);
-    const items = [
-      ...buildThreadActionMenuItems(
-        {
-          canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
-          canTriage: threadTriagePermitted(threadRef.environmentId),
-          canFind: onFind !== undefined,
-          // With Labs off, an open window still offers its way back.
-          canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
-          isPoppedOut: wasPoppedOut,
-          canRename: onStartRename !== undefined,
-          ...(groups ? { grouped: !!thread.group, groups } : {}),
-          branch: thread.branch ?? null,
-          isPinned: thread.pinnedAt != null,
-          isSettled: supports.settlement && thread.settledOverride === "settled",
-          autoSettleEnabled: thread.autoSettleDisabledAt == null,
-          isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
-          canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
-          isRegeneratingTitle,
-          isRunning: !threadRuntimeCanArchive(thread.runtime),
-          hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
-          supports,
-          snoozePresets,
-          fork: { canFork, worktreeBaseBranch },
-          canShareWithGuest,
-          canMoveWorkspace: canMoveThreadWorkspace(thread),
-          canContinueElsewhere:
-            threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
-          canTurnIntoProject: canTurnThreadIntoProject(threadRef),
-          ...(shortcutLabel ? { shortcutLabel } : {}),
-        },
-        m,
-      ),
-    ];
-    if (project?.threadFolders?.length && thread.lineage.relationshipToParent !== "subagent") {
-      items.push({
-        id: "move-to-folder",
-        label: m(msg("Move to folder")),
-        disabled: !readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
-        children: [
-          { id: "move-to-project-root", label: m(msg("Project root")) },
-          ...project.threadFolders.map((folder) => ({
-            id: `folder:${folder.id}` as const,
-            label: folder.name,
-          })),
-        ],
-      });
-    }
+    const items = buildThreadActionMenuItems(
+      {
+        canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
+        canTriage: threadTriagePermitted(threadRef.environmentId),
+        canFind: onFind !== undefined,
+        // With Labs off, an open window still offers its way back.
+        canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
+        isPoppedOut: wasPoppedOut,
+        canRename: onStartRename !== undefined,
+        ...(groups ? { grouped: !!thread.group, groups } : {}),
+        branch: thread.branch ?? null,
+        isPinned: thread.pinnedAt != null,
+        isSettled: supports.settlement && thread.settledOverride === "settled",
+        autoSettleEnabled: thread.autoSettleDisabledAt == null,
+        isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
+        canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
+        isRegeneratingTitle,
+        isRunning: !threadRuntimeCanArchive(thread.runtime),
+        hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+        supports,
+        snoozePresets,
+        fork: { canFork, worktreeBaseBranch },
+        canShareWithGuest,
+        canMoveWorkspace: canMoveThreadWorkspace(thread),
+        canContinueElsewhere:
+          threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
+        canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+        ...(shortcutLabel ? { shortcutLabel } : {}),
+      },
+      m,
+    );
     const run = async (action: ThreadActionMenuId) => {
       const api = readLocalApi();
       if (!api) return;
-      if (project && (action === "move-to-project-root" || action.startsWith("folder:"))) {
-        const result = await updateProject({
-          environmentId: threadRef.environmentId,
-          input: {
-            projectId: project.id,
-            threadFolderOperation: {
-              type: "move",
-              folderId: action === "move-to-project-root" ? null : action.slice("folder:".length),
-              threadId: threadRef.threadId,
-            },
-          },
-        });
-        if (result._tag === "Failure" && !isAtomCommandInterrupted(result))
-          failureToast(m(msg("Could not move thread")), squashAtomCommandFailure(result), m);
-        return;
-      }
       if (
         threadActionRequiresOperate(action) &&
         !(isThreadTriageAction(action)
